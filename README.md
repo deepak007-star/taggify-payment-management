@@ -1,0 +1,78 @@
+# Taggify Payment Management System
+
+Internal tool for managing agencies, social media pages, fixed-value campaigns and incoming payments. Behaviour follows `Taggify_Payment_Management_System_PRD_v1.3.docx`; look and flows follow `DESIGN.md`.
+
+## Stack
+
+- `apps/web` — Next.js (App Router), Tailwind CSS, shadcn/ui, MUI X Data Grid (Community) for desktop tables
+- `apps/api` — Express on Node.js, Drizzle ORM, PostgreSQL
+- `packages/shared` — Zod schemas, permission keys, money and date helpers used by both apps
+
+## First-time setup
+
+Requirements: Node 22+, pnpm, Docker Desktop.
+
+```bash
+pnpm install
+cp .env.example .env        # already present in this checkout; edit SEED_ADMIN_* if you like
+pnpm db:up                  # Postgres 17 in Docker on port 5436
+pnpm db:migrate             # create tables and sequences
+pnpm db:seed                # create the first Super Admin from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
+```
+
+## Demo data (optional)
+
+```bash
+pnpm db:demo          # 8 agencies, 6 pages, ~60 campaigns and ~45 payments over the last nine months
+pnpm db:demo:wipe     # removes all business data, keeps users
+```
+
+`db:demo` refuses to run while campaigns exist; wipe first, or pass `-- --force` to add on top.
+
+## Running
+
+```bash
+pnpm dev:api                # http://localhost:4100
+pnpm dev:web                # http://localhost:3000  (proxies /api/* to the API)
+```
+
+Sign in at http://localhost:3000/login with the seeded Super Admin (see `.env`).
+
+## Checks
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test                   # API integration tests against the taggify_test database in Docker
+pnpm build
+```
+
+## Where things live
+
+| Concern | Path |
+|---|---|
+| Permission keys, presets | `packages/shared/src/permissions.ts` |
+| Request/response schemas | `packages/shared/src/schemas/*.ts` |
+| Database schema | `apps/api/src/db/schema.ts` (migrations in `apps/api/src/db/migrations`) |
+| Derived balances and status SQL | `apps/api/src/lib/balances.ts` |
+| Allocation rules (PRD 9.4) | `apps/api/src/modules/allocations/service.ts` |
+| Dashboard figures | `apps/api/src/modules/summary/dashboard.ts` |
+| Reports and exporters | `apps/api/src/modules/reports/` |
+| Attachments (uploads) | `apps/api/src/modules/attachments/routes.ts` |
+| Audit writes | `apps/api/src/lib/audit.ts` |
+| Theme tokens | `apps/web/src/app/globals.css`, `apps/web/src/lib/mui-theme.ts` |
+| App shell and navigation | `apps/web/src/components/shell/` |
+| Screens | `apps/web/src/app/(app)/` with forms in `apps/web/src/features/` |
+
+## Backup and restore
+
+```bash
+pnpm db:backup                                  # writes backups/taggify_<timestamp>.dump
+pnpm db:restore backups/taggify_<timestamp>.dump  # replaces the database after a typed confirmation
+```
+
+Payment proof files live outside the database in `apps/api/uploads` (or `UPLOAD_DIR`); back that folder up alongside the dump. Both are git-ignored.
+
+## Scope
+
+All six PRD phases: authentication, users and permissions, agencies (with merge), pages, campaigns, payments and allocation, the filtered dashboard, the seven reports with Excel/PDF/CSV export, payment proof attachments, the audit log, and settings.

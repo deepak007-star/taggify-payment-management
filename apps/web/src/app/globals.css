@@ -1,0 +1,347 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tokens follow DESIGN.md §3.2. Brand colours (fixed): teal #07899A, icy blue #EFF8FA,
+ * white #FFFFFF, charcoal #202A2D, soft teal border #C9E3E7. Everything else is derived.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-destructive: var(--destructive);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-text: var(--primary-text);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-brand: var(--brand);
+  --color-cta: var(--cta);
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-glass: var(--glass);
+  --color-glass-border: var(--glass-border);
+  --color-app-bg: var(--app-bg);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-neutral-subtle: var(--neutral-subtle);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-4xl: 36px;
+}
+
+:root {
+  --background: #eef6f8;
+  --app-bg: #eef6f8;
+  --foreground: #202a2d;
+  /* Glass: translucent surfaces over the animated backdrop (same recipe as the sign-in card). */
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-border: rgb(7 137 154 / 0.18);
+  --glass-shadow: 0 10px 40px -18px rgb(7 137 154 / 0.35);
+  --surface: var(--glass);
+  --panel: rgb(7 137 154 / 0.08);
+  --card: var(--glass);
+  --card-foreground: #202a2d;
+  --popover: rgb(255 255 255 / 0.85);
+  --popover-foreground: #202a2d;
+
+  /* Primary fill is the darker teal so button labels pass 4.5:1; brand teal stays on nav, icons, highlights. */
+  --primary: #06707e;
+  --primary-foreground: #ffffff;
+  --primary-text: #06707e;
+  --primary-subtle: #eff8fa;
+  --brand: #07899a;
+  /* Filled buttons in both themes: white text on it is 5.8:1. */
+  --cta: #06707e;
+
+  --secondary: #eff8fa;
+  --secondary-foreground: #202a2d;
+  --muted: #eef2f3;
+  --muted-foreground: #56676b;
+  --accent: #eff8fa;
+  --accent-foreground: #202a2d;
+
+  --success: #1b7a43;
+  --success-subtle: #e6f4ec;
+  --warning: #8a5a00;
+  --warning-subtle: #fbf1dc;
+  --destructive: #b42318;
+  --destructive-subtle: #fce9e7;
+  --neutral-subtle: #eef2f3;
+
+  --border: var(--glass-border);
+  --border-strong: #6b979f;
+  --input: rgb(7 137 154 / 0.28);
+  --ring: #07899a;
+
+  --chart-1: #07899a;
+  --chart-2: #56676b;
+  --chart-3: #1b7a43;
+  --chart-4: #8a5a00;
+  --chart-5: #b42318;
+  --radius: 10px;
+
+  --sidebar: var(--glass);
+  --sidebar-foreground: #202a2d;
+  --sidebar-primary: #07899a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eff8fa;
+  --sidebar-accent-foreground: #06707e;
+  --sidebar-border: #c9e3e7;
+  --sidebar-ring: #07899a;
+}
+
+.dark {
+  --background: #070d10;
+  --app-bg: #070d10;
+  --foreground: #e6eef0;
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-border: rgb(255 255 255 / 0.10);
+  --glass-shadow: 0 10px 40px -18px rgb(0 0 0 / 0.6);
+  --surface: var(--glass);
+  --panel: rgb(43 179 196 / 0.10);
+  --card: var(--glass);
+  --card-foreground: #e6eef0;
+  --popover: rgb(23 33 36 / 0.92);
+  --popover-foreground: #e6eef0;
+
+  --primary: #2bb3c4;
+  --primary-foreground: #06262b;
+  --primary-text: #5ccad8;
+  --primary-subtle: #12313a;
+  --brand: #2bb3c4;
+  --cta: #06707e;
+
+  --secondary: #13272c;
+  --secondary-foreground: #e6eef0;
+  --muted: #222e31;
+  --muted-foreground: #9db0b4;
+  --accent: #13272c;
+  --accent-foreground: #e6eef0;
+
+  --success: #5cc98a;
+  --success-subtle: #143524;
+  --warning: #e5b35a;
+  --warning-subtle: #3a2c10;
+  --destructive: #f0857a;
+  --destructive-subtle: #3f1a16;
+  --neutral-subtle: #222e31;
+
+  --border: var(--glass-border);
+  --border-strong: #5e7d83;
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #2bb3c4;
+
+  --chart-1: #2bb3c4;
+  --chart-2: #9db0b4;
+  --chart-3: #5cc98a;
+  --chart-4: #e5b35a;
+  --chart-5: #f0857a;
+
+  --sidebar: var(--glass);
+  --sidebar-foreground: #e6eef0;
+  --sidebar-primary: #2bb3c4;
+  --sidebar-primary-foreground: #06262b;
+  --sidebar-accent: #13272c;
+  --sidebar-accent-foreground: #5ccad8;
+  --sidebar-border: #2a3c40;
+  --sidebar-ring: #2bb3c4;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-app-bg text-foreground;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Inputs stay 16px so iOS does not zoom on focus (DESIGN.md §3.4). */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion. Short, meaningful, and off entirely under prefers-reduced-motion (see @layer base). */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes row-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@utility animate-page-enter {
+  animation: page-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@utility animate-pop-in {
+  animation: pop-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Rows ease in one after another; capped so long lists never feel slow. */
+@utility animate-rows {
+  & > li {
+    animation: row-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  & > li:nth-child(1) { animation-delay: 0ms; }
+  & > li:nth-child(2) { animation-delay: 30ms; }
+  & > li:nth-child(3) { animation-delay: 60ms; }
+  & > li:nth-child(4) { animation-delay: 90ms; }
+  & > li:nth-child(5) { animation-delay: 120ms; }
+  & > li:nth-child(6) { animation-delay: 150ms; }
+  & > li:nth-child(7) { animation-delay: 180ms; }
+  & > li:nth-child(8) { animation-delay: 210ms; }
+  & > li:nth-child(n + 9) { animation-delay: 240ms; }
+}
+/* Press feedback and hover lift for anything tappable. */
+@utility pressable {
+  transition: transform 120ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  &:active { transform: scale(0.97); }
+}
+@utility hover-lift {
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  &:hover { transform: translateY(-1px); box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.25); }
+}
+
+/* Glass surface: the sign-in card's recipe, reused for every panel in the app. */
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+@utility glass-soft {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Backdrop (app-wide and sign-in): faint grid, drifting aurora blobs, rising bokeh orbs. */
+.login-grid {
+  --grid-line: rgb(7 137 154 / 0.08);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+@keyframes login-aurora-a {
+  0%, 100% { transform: translate(-10%, -10%) scale(1) rotate(0deg); }
+  50% { transform: translate(10%, 8%) scale(1.15) rotate(12deg); }
+}
+@keyframes login-aurora-b {
+  0%, 100% { transform: translate(8%, 10%) scale(1.1) rotate(0deg); }
+  50% { transform: translate(-12%, -6%) scale(0.95) rotate(-10deg); }
+}
+@keyframes login-aurora-c {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+  50% { transform: translate(-6%, 12%) scale(1.2); opacity: 0.8; }
+}
+.login-aurora {
+  border-radius: 9999px;
+  filter: blur(70px);
+  will-change: transform;
+}
+.login-aurora-a {
+  top: -20%; left: -10%; width: 70vw; height: 70vh;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--brand) 55%, transparent), transparent 70%);
+  animation: login-aurora-a 26s ease-in-out infinite;
+}
+.login-aurora-b {
+  bottom: -25%; right: -15%; width: 65vw; height: 65vh;
+  background: radial-gradient(closest-side, color-mix(in oklab, #2bb3c4 40%, transparent), transparent 70%);
+  animation: login-aurora-b 32s ease-in-out infinite;
+}
+.login-aurora-c {
+  top: 30%; left: 35%; width: 45vw; height: 45vh;
+  background: radial-gradient(closest-side, color-mix(in oklab, #5ccad8 28%, transparent), transparent 70%);
+  animation: login-aurora-c 20s ease-in-out infinite;
+}
+@keyframes login-rise {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(var(--sway, 30px), -30vh); }
+  50% { transform: translate(0, -60vh); }
+  75% { transform: translate(calc(var(--sway, 30px) * -1), -90vh); }
+  100% { transform: translate(0, -130vh); }
+}
+.dark .login-grid { --grid-line: rgb(255 255 255 / 0.04); }
+/* Light theme: the same blobs, lighter touch. */
+:root:not(.dark) .login-aurora { filter: blur(80px); opacity: 0.55; }
+.login-orb {
+  background: radial-gradient(circle at 35% 35%, rgb(255 255 255 / 0.5), color-mix(in oklab, var(--brand) 60%, transparent) 45%, transparent 72%);
+  filter: blur(1px);
+  animation-name: login-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+/* Safe-area padding for the mobile bottom bar. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

@@ -1,0 +1,27 @@
+{
+  "name": "taggify-payment-management",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @taggify/api db:generate",
+    "db:migrate": "pnpm --filter @taggify/api db:migrate",
+    "db:seed": "pnpm --filter @taggify/api db:seed",
+    "dev": "pnpm -r --parallel dev",
+    "dev:api": "pnpm --filter @taggify/api dev",
+    "dev:web": "pnpm --filter @taggify/web dev",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm --filter @taggify/api test",
+    "build": "pnpm -r build",
+    "db:backup": "bash scripts/db-backup.sh",
+    "db:restore": "bash scripts/db-restore.sh",
+    "db:demo": "pnpm --filter @taggify/api db:demo",
+    "db:demo:wipe": "pnpm --filter @taggify/api db:demo:wipe"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

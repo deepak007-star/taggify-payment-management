@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: taggify-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taggify
+      POSTGRES_PASSWORD: taggify_dev
+      POSTGRES_DB: taggify
+      TZ: Asia/Kolkata
+    ports:
+      - "5436:5432"
+    volumes:
+      - taggify_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taggify -d taggify"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  taggify_pgdata:
