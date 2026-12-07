@@ -15,6 +15,12 @@ const envSchema = z.object({
     .optional()
     .transform((v) => v === "true"),
   SESSION_DAYS: z.coerce.number().int().min(1).default(7),
+  /** Set by Render: this service's public address. Used by the keep-alive ping. */
+  RENDER_EXTERNAL_URL: z.string().optional(),
+  /** Comma-separated full URLs to ping instead of this service's own health endpoint. */
+  KEEP_ALIVE_URLS: z.string().optional(),
+  /** Kept under Render's 15-minute idle limit. */
+  KEEP_ALIVE_MINUTES: z.coerce.number().int().min(1).max(14).default(10),
   SEED_ADMIN_NAME: z.string().default("Super Admin"),
   SEED_ADMIN_EMAIL: z.string().optional(),
   SEED_ADMIN_PASSWORD: z.string().optional(),

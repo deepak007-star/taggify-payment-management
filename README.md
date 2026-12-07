@@ -84,6 +84,15 @@ pnpm db:restore backups/taggify_<timestamp>.dump  # replaces the database after 
 
 Payment proof files live outside the database in `apps/api/uploads` (or `UPLOAD_DIR`); back that folder up alongside the dump. Both are git-ignored.
 
+## Deploying on Render
+
+Render's free web services spin down after 15 minutes without visitors. The API prevents this by calling its own public `/api/health` every 10 minutes (`apps/api/src/lib/keep-alive.ts`). It finds its address from `RENDER_EXTERNAL_URL`, which Render sets, so no setup is needed for the API alone.
+
+- `KEEP_ALIVE_URLS` — comma-separated URLs to ping instead. If the web app is a second Render service, set this on the API to `https://<web-service>.onrender.com/api/health`: the request wakes the web app, which forwards it to the API, so both stay awake.
+- `KEEP_ALIVE_MINUTES` — interval, 1 to 14 (default 10).
+
+The free plan includes 750 instance hours a month, enough for one service awake all month but not two. The ping only runs while the API process is up; it cannot wake a service that has been suspended.
+
 ## Scope
 
 All six PRD phases: authentication, users and permissions, agencies (with merge), pages, campaigns, payments and allocation, the filtered dashboard, the seven reports with Excel/PDF/CSV export, payment proof attachments, the audit log, and settings.
