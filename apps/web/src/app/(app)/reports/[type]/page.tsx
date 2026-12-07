@@ -101,32 +101,32 @@ function ReportScreen({ type }: { type: ReportType }) {
           can("report.export") && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="lg" className="h-10" disabled={!!exporting || !report.data}>
+                <Button disabled={!!exporting || !report.data}>
                   <Download className="size-4" aria-hidden />
                   {exporting ? `Preparing ${exporting.toUpperCase()}…` : "Export"}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem className="h-10" onSelect={() => exportAs("xlsx")}>Excel (.xlsx)</DropdownMenuItem>
-                <DropdownMenuItem className="h-10" onSelect={() => exportAs("pdf")}>PDF</DropdownMenuItem>
-                <DropdownMenuItem className="h-10" onSelect={() => exportAs("csv")}>CSV</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => exportAs("xlsx")}>Excel (.xlsx)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => exportAs("pdf")}>PDF</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => exportAs("csv")}>CSV</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )
         }
       />
-      <p className="mb-4 text-sm text-muted-foreground">{meta.description} Date basis: {report.data?.dateBasis ?? "…"}.</p>
+      <p className="text-small text-muted-foreground">{meta.description} Date basis: {report.data?.dateBasis ?? "…"}.</p>
 
-      <div className="glass mb-4 grid grid-cols-1 gap-3 rounded-3xl p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="card grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
         <DateRangeFilter label={meta.dateBasis === "payment" ? "Payment date" : meta.dateBasis === "both" ? "Date" : "Campaign date"} from={query.dateFrom} to={query.dateTo} onChange={(f, t) => set({ dateFrom: f, dateTo: t })} />
         <div className="space-y-1.5">
           <Label htmlFor="rep-agency">Agency</Label>
-          <EntityCombobox id="rep-agency" kind="agencies" value={query.agencyId} onChange={(id) => set({ agencyId: id })} includeId={query.agencyId} placeholder="All agencies" />
+          <EntityCombobox id="rep-agency" kind="agencies" value={query.agencyId} onChange={(id) => set({ agencyId: id, pageId: undefined })} includeId={query.agencyId} placeholder="All agencies" />
         </div>
         {showPage && (
           <div className="space-y-1.5">
             <Label htmlFor="rep-page">Page</Label>
-            <EntityCombobox id="rep-page" kind="pages" value={query.pageId} onChange={(id) => set({ pageId: id })} includeId={query.pageId} placeholder="All pages" />
+            <EntityCombobox id="rep-page" kind="pages" agencyId={query.agencyId} value={query.pageId} onChange={(id) => set({ pageId: id })} includeId={query.pageId} placeholder="All pages" />
           </div>
         )}
         {showCampaignFilters && (
@@ -139,7 +139,7 @@ function ReportScreen({ type }: { type: ReportType }) {
           </div>
         )}
         {(query.agencyId || query.pageId || query.dateFrom || query.dateTo || query.paymentStatus || query.overdueOnly) && (
-          <Button variant="ghost" size="lg" className="h-10 justify-start sm:col-span-2 lg:col-span-4" onClick={() => set({ dateFrom: undefined, dateTo: undefined, agencyId: undefined, pageId: undefined, paymentStatus: undefined, overdueOnly: undefined })}>
+          <Button variant="ghost" size="lg" className="justify-start sm:col-span-2 lg:col-span-4" onClick={() => set({ dateFrom: undefined, dateTo: undefined, agencyId: undefined, pageId: undefined, paymentStatus: undefined, overdueOnly: undefined })}>
             Clear filters
           </Button>
         )}
@@ -173,9 +173,9 @@ function ReportTable({ r }: { r: ReportResult }) {
   };
   const numeric = (kind: string) => kind === "money" || kind === "int";
   return (
-    <div className="glass overflow-x-auto rounded-3xl">
+    <div className="card overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-brand/10 text-left">
+        <thead className="bg-muted/60 text-left text-th uppercase text-muted-foreground">
           <tr>
             {r.columns.map((c) => (
               <th key={c.key} scope="col" className={cn("px-3 py-2 font-medium", numeric(c.kind) && "text-right")}>{c.label}</th>

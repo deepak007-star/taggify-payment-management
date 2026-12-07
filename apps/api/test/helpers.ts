@@ -54,10 +54,10 @@ export async function createAgency(agent: TestAgent, name = "Acme Media") {
   return res.body as { id: string; code: string; name: string };
 }
 
-export async function createPage(agent: TestAgent, name = "@foodiesdaily") {
-  const res = await agent.post("/api/pages").send({ name, platform: "instagram" });
+export async function createPage(agent: TestAgent, agencyId: string, name = "@foodiesdaily") {
+  const res = await agent.post("/api/pages").send({ agencyId, name, platform: "instagram" });
   expect201(res, "page");
-  return res.body as { id: string; code: string; name: string };
+  return res.body as { id: string; code: string; name: string; agencyId: string };
 }
 
 export async function createCampaign(

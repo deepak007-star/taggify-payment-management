@@ -9,6 +9,7 @@ import { Amount } from "@/components/app/amount";
 import { ListRow, ListRows } from "@/components/app/list-row";
 import { PageHeader } from "@/components/app/page-header";
 import { DateRangeFilter, FilterSelect, Pagination, RegisterToolbar } from "@/components/app/register-toolbar";
+import { StatusTabs } from "@/components/app/tabs";
 import { DeniedState, EmptyState, ErrorState, ListSkeleton } from "@/components/app/states";
 import { RegisterGrid, type GridColDef } from "@/components/data/register-grid";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,9 @@ function PaymentsRegister() {
   const { can } = useAuth();
   const { get, set } = useListParams();
   const isDesktop = useIsDesktop();
-  const [formOpen, setFormOpen] = useState(() => get("new") === "1");
+  const [localOpen, setFormOpen] = useState(false);
+  // Opened by the button here, or by "+ New" from anywhere (?new=1), including on this screen.
+  const formOpen = localOpen || get("new") === "1";
 
   const q = get("q");
   const agencyId = get("agencyId");
@@ -76,7 +79,21 @@ function PaymentsRegister() {
 
   return (
     <>
-      <PageHeader title="Payments" actions={can("payment.create") && <Button size="lg" className="h-10" onClick={() => setFormOpen(true)}><Plus className="size-4" aria-hidden />New payment</Button>} />
+      <PageHeader title="Payments" description="Money received from agencies and how each payment was allocated." actions={can("payment.create") && <Button onClick={() => setFormOpen(true)}><Plus className="size-4" aria-hidden />New payment</Button>} />
+      <div className="card overflow-hidden">
+      <div className="overflow-x-auto bg-muted/30 px-5 pt-2 md:px-6">
+        <StatusTabs
+          value={status === "cancelled" ? "cancelled" : withUnallocated ? "unallocated" : "all"}
+          onChange={(v) => set({ withUnallocated: v === "unallocated" ? "true" : undefined, status: v === "cancelled" ? "cancelled" : undefined })}
+          tabs={[
+            { value: "all", label: "All payments" },
+            { value: "unallocated", label: "With unallocated balance" },
+            { value: "cancelled", label: "Cancelled" },
+          ]}
+          className="border-b-0"
+        />
+      </div>
+      <div className="border-t border-divider px-5 py-4 md:px-6">
       <RegisterToolbar
         search={q}
         onSearch={(v) => set({ q: v })}
@@ -85,7 +102,7 @@ function PaymentsRegister() {
         chips={chips}
         filters={
           <>
-            <div className="glass-soft flex items-center justify-between rounded-2xl px-4 py-2.5">
+            <div className="flex min-h-[38px] items-center justify-between rounded-md border border-input bg-card px-3">
               <Label htmlFor="f-unalloc">Unallocated balance only</Label>
               <Switch id="f-unalloc" checked={withUnallocated} onCheckedChange={(v) => set({ withUnallocated: v ? "true" : undefined })} />
             </div>
@@ -106,18 +123,20 @@ function PaymentsRegister() {
         }}
       />
 
+      </div>
+      <div className="border-t border-divider">
       {list.isPending ? (
-        <ListSkeleton />
+        <ListSkeleton flat />
       ) : list.isError ? (
-        <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        <div className="p-5"><ErrorState error={list.error} onRetry={() => list.refetch()} /></div>
       ) : list.data.items.length === 0 ? (
-        <EmptyState message={chips.length || q ? "No payments match these filters." : "No payments recorded yet."} action={can("payment.create") && !q && !chips.length && <Button size="lg" className="h-10" onClick={() => setFormOpen(true)}>New payment</Button>} />
+        <EmptyState flat message={chips.length || q ? "No payments match these filters." : "No payments recorded yet."} action={can("payment.create") && !q && !chips.length && <Button onClick={() => setFormOpen(true)}>New payment</Button>} />
       ) : isDesktop ? (
-        <RegisterGrid rows={list.data.items} columns={columns} loading={list.isFetching} page={page} pageSize={pageSize} total={list.data.total} sort={sort} dir={dir}
+        <RegisterGrid flat rows={list.data.items} columns={columns} loading={list.isFetching} page={page} pageSize={pageSize} total={list.data.total} sort={sort} dir={dir}
           onPageChange={(p, ps) => set({ page: p, pageSize: ps }, { resetPage: false })} onSortChange={(s, d) => set({ sort: s, dir: d })} rowHref={(r) => `/payments/${r.id}`} />
       ) : (
         <>
-          <ListRows>
+          <ListRows className="rounded-none border-0 shadow-none">
             {list.data.items.map((p) => (
               <ListRow
                 key={p.id}
@@ -133,9 +152,13 @@ function PaymentsRegister() {
               />
             ))}
           </ListRows>
-          <Pagination page={page} pageSize={pageSize} total={list.data.total} onPage={(p) => set({ page: p }, { resetPage: false })} />
+          <div className="border-t border-divider px-5 py-3 md:px-6">
+            <Pagination page={page} pageSize={pageSize} total={list.data.total} onPage={(p) => set({ page: p }, { resetPage: false })} />
+          </div>
         </>
       )}
+      </div>
+      </div>
 
       <PaymentFormSheet
         open={formOpen}

@@ -10,12 +10,13 @@ import {
   type Paginated,
 } from "@taggify/shared";
 import { db, type DbOrTx } from "../../db/client.js";
-import { agencies, campaigns, paymentAllocations, payments } from "../../db/schema.js";
+import { agencies, campaigns, pages, paymentAllocations, payments } from "../../db/schema.js";
 import { diff, writeAudit, type Actor } from "../../lib/audit.js";
 import { businessToday, money } from "../../lib/balances.js";
 import { nextCode } from "../../lib/codes.js";
 import { conflict, notFound, unprocessable } from "../../lib/errors.js";
 import { offsetOf, orderBy } from "../../lib/list.js";
+import { insertPages } from "../pages/service.js";
 
 type AgencyRecord = typeof agencies.$inferSelect;
 
@@ -71,7 +72,7 @@ export async function listAgencies(query: AgencyListQuery): Promise<Paginated<Ag
 
 /** PRD 9.3: agency-level figures derived from campaigns, payments and allocations. */
 export async function agencyTotals(dbx: DbOrTx, agencyId: string): Promise<AgencyTotals> {
-  const [c] = await dbx.execute<{
+  const campaignQuery = dbx.execute<{
     campaign_count: string;
     total_value: string;
     total_allocated: string;
@@ -99,14 +100,16 @@ export async function agencyTotals(dbx: DbOrTx, agencyId: string): Promise<Agenc
       COUNT(*) FILTER (WHERE due_date IS NOT NULL AND due_date < ${businessToday} AND agreed - allocated > 0)::int AS overdue
     FROM c
   `).then((r) => r.rows);
-
-  const [p] = await dbx.execute<{ unallocated: string }>(sql`
+  const paymentQuery = dbx.execute<{ unallocated: string }>(sql`
     SELECT COALESCE(SUM(${payments.amountReceived} - COALESCE((
       SELECT SUM(${paymentAllocations.amount}) FROM ${paymentAllocations}
       WHERE ${paymentAllocations.paymentId} = ${payments.id} AND ${paymentAllocations.status} = 'active'), 0)), 0)::numeric(14,2) AS unallocated
     FROM ${payments}
     WHERE ${payments.agencyId} = ${agencyId} AND ${payments.status} = 'active'
   `).then((r) => r.rows);
+  // Outside a transaction the two reads run side by side; inside one they share a
+  // connection, so they run in turn.
+  const [[c], [p]] = dbx === db ? await Promise.all([campaignQuery, paymentQuery]) : [await campaignQuery, await paymentQuery];
 
   const totalValue = Number(c?.total_value ?? 0);
   const totalAllocated = Number(c?.total_allocated ?? 0);
@@ -124,9 +127,9 @@ export async function agencyTotals(dbx: DbOrTx, agencyId: string): Promise<Agenc
 }
 
 export async function getAgency(id: string): Promise<AgencyDetail> {
-  const [a] = await db.select().from(agencies).where(eq(agencies.id, id)).limit(1);
+  const [[a], totals] = await Promise.all([db.select().from(agencies).where(eq(agencies.id, id)).limit(1), agencyTotals(db, id)]);
   if (!a) throw notFound("Agency");
-  return { ...toAgencyRow(a), totals: await agencyTotals(db, id) };
+  return { ...toAgencyRow(a), totals };
 }
 
 /** PRD 5: warn on likely duplicates using normalised name matching. */
@@ -175,6 +178,7 @@ export async function createAgency(actor: Actor, input: AgencyInput, ip: string 
       reason: dup ? `Saved despite similar agency ${dup.code}` : null,
       ip,
     });
+    await insertPages(tx, actor, { id: a.id, name: a.name }, input.pages ?? [], ip);
     return toAgencyRow(a);
   });
 }
@@ -240,6 +244,7 @@ export async function mergeAgency(actor: Actor, sourceId: string, targetId: stri
     if (target.status !== "active") throw unprocessable("target_inactive", "Merge into an active agency", "targetAgencyId");
 
     const movedCampaigns = await tx.update(campaigns).set({ agencyId: targetId, updatedAt: new Date() }).where(eq(campaigns.agencyId, sourceId)).returning({ id: campaigns.id, code: campaigns.code });
+    const movedPages = await tx.update(pages).set({ agencyId: targetId, updatedAt: new Date() }).where(eq(pages.agencyId, sourceId)).returning({ code: pages.code });
     const movedPayments = await tx.update(payments).set({ agencyId: targetId, updatedAt: new Date() }).where(eq(payments.agencyId, sourceId)).returning({ id: payments.id, code: payments.code });
 
     const note = `Merged into ${target.name} (${target.code}) on ${new Date().toISOString().slice(0, 10)}: ${reason}`;
@@ -255,7 +260,7 @@ ${note}` : note, updatedAt: new Date() })
       recordId: sourceId,
       recordCode: source.code,
       action: "merge",
-      before: { status: source.status, campaigns: movedCampaigns.map((c) => c.code), payments: movedPayments.map((p) => p.code) },
+      before: { status: source.status, pages: movedPages.map((p) => p.code), campaigns: movedCampaigns.map((c) => c.code), payments: movedPayments.map((p) => p.code) },
       after: { status: "inactive", mergedInto: target.code },
       reason,
       ip,
@@ -265,7 +270,7 @@ ${note}` : note, updatedAt: new Date() })
       recordId: targetId,
       recordCode: target.code,
       action: "merge_received",
-      after: { from: source.code, campaigns: movedCampaigns.map((c) => c.code), payments: movedPayments.map((p) => p.code) },
+      after: { from: source.code, pages: movedPages.map((p) => p.code), campaigns: movedCampaigns.map((c) => c.code), payments: movedPayments.map((p) => p.code) },
       reason,
       ip,
     });

@@ -35,19 +35,19 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Business Settings" eyebrow={me.user.email} />
+      <PageHeader title="Business Settings" description={me.user.email} />
       <Section title="Appearance" className="mt-0">
         <ThemeToggle />
       </Section>
       <Section title="Change password">
         <form onSubmit={submit} noValidate className="max-w-sm space-y-4">
           <Field label="Current password" htmlFor="cur-pw" required error={errors.currentPassword?.message}>
-            <Input id="cur-pw" type="password" autoComplete="current-password" className="h-11" aria-invalid={!!errors.currentPassword} {...form.register("currentPassword")} />
+            <Input id="cur-pw" type="password" autoComplete="current-password" aria-invalid={!!errors.currentPassword} {...form.register("currentPassword")} />
           </Field>
           <Field label="New password" htmlFor="new-pw" required error={errors.newPassword?.message} hint="At least 10 characters.">
-            <Input id="new-pw" type="password" autoComplete="new-password" className="h-11" aria-invalid={!!errors.newPassword} {...form.register("newPassword")} />
+            <Input id="new-pw" type="password" autoComplete="new-password" aria-invalid={!!errors.newPassword} {...form.register("newPassword")} />
           </Field>
-          <Button type="submit" size="lg" className="h-11" disabled={pending}>{pending ? "Saving…" : "Change password"}</Button>
+          <Button type="submit" size="lg" disabled={pending}>{pending ? "Saving…" : "Change password"}</Button>
         </form>
       </Section>
       <Section title="Formats">

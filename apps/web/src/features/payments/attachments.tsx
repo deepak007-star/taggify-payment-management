@@ -59,7 +59,7 @@ export function PaymentAttachments({ paymentId, canUpload }: { paymentId: string
       {canUpload && can("attachment.upload") && (
         <div className="mb-3">
           <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" id={`proof-${paymentId}`} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-          <Button type="button" variant="outline" size="lg" className="h-10" disabled={uploading} onClick={() => inputRef.current?.click()}>
+          <Button type="button" variant="outline" size="default" disabled={uploading} onClick={() => inputRef.current?.click()}>
             <Paperclip className="size-4" aria-hidden />
             {uploading ? "Uploading…" : "Add payment proof"}
           </Button>
@@ -67,19 +67,19 @@ export function PaymentAttachments({ paymentId, canUpload }: { paymentId: string
         </div>
       )}
       {list.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-small text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <p className="text-sm text-destructive">Could not load attachments.</p>
       ) : list.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No payment proof attached.</p>
+        <p className="text-small text-muted-foreground">No payment proof attached.</p>
       ) : (
-        <ul className="glass rounded-3xl px-4 py-1">
+        <ul className="card divide-y divide-divider overflow-hidden px-5">
           {list.data.map((a) => (
             <li key={a.id} className="flex items-center gap-3 border-b border-border py-2">
               {a.mimeType === "application/pdf" ? <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden /> : <ImageIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
               <div className="min-w-0 flex-1">
                 <a href={`/api/attachments/${a.id}/file`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-primary-text hover:underline">{a.fileName}</a>
-                <p className="text-xs text-muted-foreground">{(a.sizeBytes / 1024).toFixed(0)} KB · {formatDateTime(a.createdAt)}{a.uploadedByName && ` · ${a.uploadedByName}`}</p>
+                <p className="text-caption font-normal text-muted-foreground">{(a.sizeBytes / 1024).toFixed(0)} KB · {formatDateTime(a.createdAt)}{a.uploadedByName && ` · ${a.uploadedByName}`}</p>
               </div>
               {can("attachment.delete") && (
                 <Button variant="ghost" size="icon-lg" className="size-10 text-destructive hover:text-destructive" aria-label={`Remove ${a.fileName}`} onClick={() => setTarget(a)}>

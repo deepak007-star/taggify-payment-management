@@ -66,6 +66,9 @@ export type PageRow = {
   id: string;
   code: string;
   name: string;
+  /** Owning agency. Null only for legacy pages created before ownership existed. */
+  agencyId: string | null;
+  agencyName: string | null;
   platform: Platform | null;
   handle: string | null;
   notes: string | null;

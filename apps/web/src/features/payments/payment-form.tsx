@@ -77,7 +77,7 @@ export function PaymentFormSheet({
       return api.post<PaymentDetail>("/api/payments", values);
     },
     {
-      invalidate: [["payments"], ["agencies"], ["summary"]],
+      invalidate: [["payments"], ["agencies"], ["dashboard"]],
       success: (row) => `${row.code} saved`,
       onSuccess: (row) => {
         close(false);
@@ -108,14 +108,14 @@ export function PaymentFormSheet({
       footer={
         <FormActions>
           {!payment && can("allocation.create") && (
-            <Button type="button" size="lg" className="h-11 w-full sm:w-auto" disabled={save.isPending} onClick={() => submit("allocate")}>
+            <Button type="button" size="lg" className="w-full sm:w-auto" disabled={save.isPending} onClick={() => submit("allocate")}>
               {save.isPending && intent === "allocate" ? "Saving…" : "Save and allocate"}
             </Button>
           )}
-          <Button type="button" size="lg" variant={!payment && can("allocation.create") ? "outline" : "default"} className="h-11 w-full sm:w-auto" disabled={save.isPending} onClick={() => submit("save")}>
+          <Button type="button" size="lg" variant={!payment && can("allocation.create") ? "outline" : "default"} className="w-full sm:w-auto" disabled={save.isPending} onClick={() => submit("save")}>
             {save.isPending && intent === "save" ? "Saving…" : payment ? "Save changes" : "Save unallocated"}
           </Button>
-          <Button type="button" variant="ghost" size="lg" className="h-11 sm:w-auto" onClick={() => close(false)}>Cancel</Button>
+          <Button type="button" variant="ghost" size="lg" className="w-full sm:w-auto" onClick={() => close(false)}>Cancel</Button>
         </FormActions>
       }
     >
@@ -127,7 +127,7 @@ export function PaymentFormSheet({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Payment date" htmlFor="payment-date" required error={errors.paymentDate?.message}>
-            <Input id="payment-date" type="date" className="h-11" aria-invalid={!!errors.paymentDate} {...form.register("paymentDate")} />
+            <Input id="payment-date" type="date" aria-invalid={!!errors.paymentDate} {...form.register("paymentDate")} />
           </Field>
           <Field label="Amount received" htmlFor="payment-amount" required error={errors.amountReceived?.message}>
             <Controller control={form.control} name="amountReceived" render={({ field }) => (
@@ -136,28 +136,28 @@ export function PaymentFormSheet({
           </Field>
         </div>
         <Field label="UTR / transaction ID" htmlFor="payment-utr" error={errors.utr?.message}>
-          <Input id="payment-utr" className="h-11 font-mono" autoCapitalize="characters" aria-invalid={!!errors.utr} {...form.register("utr")} />
+          <Input id="payment-utr" className="font-mono" autoCapitalize="characters" aria-invalid={!!errors.utr} {...form.register("utr")} />
         </Field>
         {duplicate && (
           <Field label="Reason to save anyway" htmlFor="payment-override" required error={errors.utrOverrideReason?.message} hint={`This UTR is already on ${duplicate.code}. The reason is recorded in the audit log.`}>
-            <Input id="payment-override" className="h-11" autoFocus {...form.register("utrOverrideReason")} />
+            <Input id="payment-override" autoFocus {...form.register("utrOverrideReason")} />
           </Field>
         )}
         <MoreDetails storageKey="form.payment.more">
           <Field label="Payment mode" htmlFor="payment-mode" error={errors.paymentMode?.message}>
             <Select value={mode ?? ""} onValueChange={(v) => form.setValue("paymentMode", v as PaymentInput["paymentMode"], { shouldDirty: true })}>
-              <SelectTrigger id="payment-mode" className="h-11 w-full"><SelectValue placeholder="Select mode" /></SelectTrigger>
+              <SelectTrigger id="payment-mode" className="w-full"><SelectValue placeholder="Select mode" /></SelectTrigger>
               <SelectContent>{PAYMENT_MODES.map((m) => <SelectItem key={m} value={m}>{PAYMENT_MODE_LABELS[m]}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           <Field label="Bank / account" htmlFor="payment-bank" error={errors.bankAccount?.message}>
-            <Input id="payment-bank" className="h-11" {...form.register("bankAccount")} />
+            <Input id="payment-bank" {...form.register("bankAccount")} />
           </Field>
           <Field label="Remarks" htmlFor="payment-remarks" error={errors.remarks?.message}>
             <Textarea id="payment-remarks" rows={2} {...form.register("remarks")} />
           </Field>
         </MoreDetails>
-        {banner && <p role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{banner}</p>}
+        {banner && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-subtle px-3 py-2.5 text-small text-destructive">{banner}</p>}
         <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
       </form>
     </FormSheet>

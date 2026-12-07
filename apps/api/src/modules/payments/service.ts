@@ -79,9 +79,9 @@ export async function listPayments(query: PaymentListQuery): Promise<Paginated<P
 }
 
 export async function getPayment(id: string): Promise<PaymentDetail> {
-  const [r] = await baseQuery(db).where(eq(payments.id, id)).limit(1);
+  const [[r], allocations] = await Promise.all([baseQuery(db).where(eq(payments.id, id)).limit(1), listAllocationsFor({ paymentId: id })]);
   if (!r) throw notFound("Payment");
-  return { ...toPaymentRow(r), allocations: await listAllocationsFor({ paymentId: id }) };
+  return { ...toPaymentRow(r), allocations };
 }
 
 /** PRD 9.4: duplicate UTRs are flagged; saving anyway needs a recorded reason. */

@@ -22,6 +22,7 @@ export function RegisterGrid<T extends { id: string }>({
   onPageChange,
   onSortChange,
   rowHref,
+  flat,
 }: {
   rows: T[];
   columns: GridColDef<T>[];
@@ -34,12 +35,14 @@ export function RegisterGrid<T extends { id: string }>({
   onPageChange: (page: number, pageSize: number) => void;
   onSortChange: (sort: string | undefined, dir: "asc" | "desc") => void;
   rowHref: (row: T) => string;
+  /** Inside a panel that already draws the card. */
+  flat?: boolean;
 }) {
   const router = useRouter();
   const sortModel: GridSortModel = sort ? [{ field: sort, sort: dir }] : [];
 
   return (
-    <div className="glass overflow-hidden rounded-3xl">
+    <div className={flat ? "overflow-hidden" : "card overflow-hidden"}>
       <DataGrid
         rows={rows}
         columns={columns}
@@ -61,17 +64,21 @@ export function RegisterGrid<T extends { id: string }>({
         }}
         onRowClick={(params: GridRowParams<T>) => router.push(rowHref(params.row))}
         autoHeight
-        density="compact"
+        rowHeight={64}
+        columnHeaderHeight={48}
         sx={{
           border: 0,
           fontFamily: "var(--font-sans)",
           backgroundColor: "transparent",
           "--DataGrid-containerBackground": "transparent",
-          "--DataGrid-rowBorderColor": "var(--glass-border)",
-          "& .MuiDataGrid-row:hover": { backgroundColor: "color-mix(in oklab, var(--brand) 8%, transparent)" },
+          "--DataGrid-rowBorderColor": "var(--divider)",
           "& .MuiDataGrid-row": { cursor: "pointer" },
-          "& .MuiDataGrid-cell:focus, & .MuiDataGrid-columnHeader:focus": { outline: "none" },
-          "& .MuiDataGrid-columnHeaders": { fontSize: 13 },
+          "& .MuiDataGrid-cell:focus, & .MuiDataGrid-columnHeader:focus, & .MuiDataGrid-cell:focus-within, & .MuiDataGrid-columnHeader:focus-within": { outline: "none" },
+          "& .MuiDataGrid-columnHeaderTitle": { fontSize: 11, lineHeight: "16px", letterSpacing: "0.04em", fontWeight: 600, textTransform: "uppercase", color: "var(--muted-foreground)" },
+          "& .MuiDataGrid-columnHeaders, & .MuiDataGrid-columnHeader": { backgroundColor: "color-mix(in oklab, var(--muted) 60%, transparent)" },
+          "& .MuiDataGrid-cell": { fontSize: 13, borderColor: "var(--divider)" },
+          "& .MuiDataGrid-row:hover": { backgroundColor: "var(--accent)" },
+          "& .MuiDataGrid-footerContainer": { borderColor: "var(--divider)", minHeight: 52 },
           "& .mono": { fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" },
         }}
       />

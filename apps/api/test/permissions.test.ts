@@ -62,4 +62,34 @@ describe("roles and permissions", () => {
     const res = await superAgent.post(`/api/users/${me.id}/status`).send({ status: "deactivated" });
     expect(res.status).toBe(400);
   });
+
+  it("Super Admin can reset a password and change a role, with guards", async () => {
+    const superAgent = await asSuper();
+    const adminUser = await seedAdmin(["agency.view"]);
+    const admin = await signIn(ADMIN);
+
+    // Reset password: old sessions end, old password stops working, new one works.
+    const reset = await superAgent.patch(`/api/users/${adminUser.id}`).send({ password: "brand-new-pass-1" });
+    expect(reset.status).toBe(200);
+    expect((await admin.get("/api/auth/me")).status).toBe(401);
+    await expect(signIn(ADMIN)).rejects.toThrow();
+    const again = await signIn({ email: ADMIN.email, password: "brand-new-pass-1" });
+
+    // Promote: becomes Super Admin, stored grants dropped, user routes open.
+    const promote = await superAgent.patch(`/api/users/${adminUser.id}`).send({ role: "super_admin" });
+    expect(promote.status).toBe(200);
+    expect(promote.body.role).toBe("super_admin");
+    expect(promote.body.permissions).toEqual([]);
+    expect((await again.get("/api/users")).status).toBe(200);
+
+    // Demote back: loses user routes at once.
+    expect((await superAgent.patch(`/api/users/${adminUser.id}`).send({ role: "admin" })).status).toBe(200);
+    expect((await again.get("/api/users")).status).toBe(403);
+
+    // Nobody changes their own role.
+    const me = (await superAgent.get("/api/auth/me")).body.user;
+    const self = await superAgent.patch(`/api/users/${me.id}`).send({ role: "admin" });
+    expect(self.status).toBe(400);
+    expect(self.body.error.code).toBe("self_role");
+  });
 });

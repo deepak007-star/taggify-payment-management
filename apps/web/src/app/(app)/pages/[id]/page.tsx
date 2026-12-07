@@ -44,15 +44,15 @@ export default function PageDetailPage({ params }: { params: Promise<{ id: strin
         title={<span className="flex items-center gap-2">{p.name} <RecordStatusBadge status={p.status} /></span>}
         actions={
           <>
-            {can("campaign.create") && p.status === "active" && (
-              <Button asChild size="lg" className="h-10"><Link href={`/campaigns?new=1&pageId=${p.id}`}>New campaign</Link></Button>
+            {can("campaign.create") && p.status === "active" && p.agencyId && (
+              <Button asChild><Link href={`/campaigns?new=1&agencyId=${p.agencyId}&pageId=${p.id}`}>New campaign</Link></Button>
             )}
             {can("page.edit") && (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="outline" size="icon-lg" className="size-10" aria-label="More actions"><MoreHorizontal className="size-5" /></Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem className="h-10" onSelect={() => setEditOpen(true)}>Edit details</DropdownMenuItem>
-                  <DropdownMenuItem className="h-10" onSelect={() => setStatus.mutate(p.status === "active" ? "inactive" : "active")}>{p.status === "active" ? "Mark inactive" : "Reactivate"}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setEditOpen(true)}>Edit details</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setStatus.mutate(p.status === "active" ? "inactive" : "active")}>{p.status === "active" ? "Mark inactive" : "Reactivate"}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -60,14 +60,20 @@ export default function PageDetailPage({ params }: { params: Promise<{ id: strin
         }
       />
 
-      <div className="glass grid grid-cols-3 gap-3 rounded-3xl bg-panel p-5">
-        <div><p className="text-xs text-muted-foreground">Campaigns</p><p className="font-mono text-base tabular">{p.totals.campaignCount}</p></div>
-        <div><p className="text-xs text-muted-foreground">Campaign value</p><p className="text-base"><Amount value={p.totals.totalCampaignValue} /></p></div>
-        <div><p className="text-xs text-muted-foreground">Outstanding</p><p className="text-lg font-semibold"><Amount value={p.totals.totalOutstanding} /></p></div>
+      {!p.agencyId && (
+        <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2.5 text-small">
+          This page has no agency yet, so it cannot be used on campaigns. Use Edit details to assign its agency.
+        </p>
+      )}
+      <div className="card grid grid-cols-3 gap-4 p-6">
+        <div><p className="text-caption font-normal text-muted-foreground">Campaigns</p><p className="font-mono text-base tabular">{p.totals.campaignCount}</p></div>
+        <div><p className="text-caption font-normal text-muted-foreground">Campaign value</p><p className="text-base"><Amount value={p.totals.totalCampaignValue} /></p></div>
+        <div><p className="text-caption font-normal text-muted-foreground">Outstanding</p><p className="text-h2"><Amount value={p.totals.totalOutstanding} /></p></div>
       </div>
 
       <Section title="Details">
         <Facts items={[
+          { label: "Agency", value: p.agencyId ? <Link href={`/agencies/${p.agencyId}`} className="font-medium text-primary-text hover:underline">{p.agencyName}</Link> : "No agency yet" },
           { label: "Page ID", value: p.code, mono: true },
           { label: "Platform", value: p.platform ? PLATFORM_LABELS[p.platform] : null },
           { label: "URL / handle", value: p.handle ? (/^https?:\/\//i.test(p.handle) ? <a href={p.handle} target="_blank" rel="noreferrer" className="text-primary-text underline break-all">{p.handle}</a> : p.handle) : null },
@@ -77,7 +83,7 @@ export default function PageDetailPage({ params }: { params: Promise<{ id: strin
       </Section>
 
       {can("campaign.view") && (
-        <Section title="Campaigns" aside={<Link href={`/campaigns?pageId=${p.id}`} className="text-sm text-primary-text hover:underline">View all</Link>}>
+        <Section title="Campaigns" aside={<Link href={`/campaigns?pageId=${p.id}`} className="text-sm text-small font-semibold text-primary-text hover:underline">View all</Link>}>
           {campaigns.data?.items.length ? (
             <ListRows>
               {campaigns.data.items.map((c) => (
@@ -90,7 +96,7 @@ export default function PageDetailPage({ params }: { params: Promise<{ id: strin
         </Section>
       )}
 
-      <PageFormSheet open={editOpen} onOpenChange={setEditOpen} page={p} />
+      <PageFormSheet open={editOpen} onOpenChange={setEditOpen} page={p} lockAgency={!!p.agencyId && (campaigns.data?.total ?? p.totals.campaignCount) > 0} />
     </>
   );
 }

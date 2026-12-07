@@ -58,7 +58,7 @@ export function AllocationPanel({ payment, open, onOpenChange }: { payment: Paym
   const save = useAppMutation(
     (lines: { campaignId: string; amount: string }[]) => api.post(`/api/payments/${payment.id}/allocations`, { allocations: lines }),
     {
-      invalidate: [["payments"], ["campaigns"], ["agencies"], ["summary"]],
+      invalidate: [["payments"], ["campaigns"], ["agencies"], ["dashboard"]],
       success: () => `Allocated ${formatINR(fromPaise(enteredPaise))} from ${payment.code}`,
       onSuccess: () => onOpenChange(false),
       onError: (err) => {
@@ -93,18 +93,18 @@ export function AllocationPanel({ payment, open, onOpenChange }: { payment: Paym
       dirty={lines.length > 0}
       footer={
         <FormActions>
-          <Button size="lg" className="h-11 w-full sm:w-auto" disabled={!canSave || save.isPending} onClick={() => save.mutate(lines)}>
+          <Button size="lg" className="w-full sm:w-auto" disabled={!canSave || save.isPending} onClick={() => save.mutate(lines)}>
             {save.isPending ? "Saving…" : saveLabel}
           </Button>
-          <Button type="button" variant="outline" size="lg" className="h-11 sm:w-auto" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => onOpenChange(false)}>Cancel</Button>
         </FormActions>
       }
     >
-      <div className="glass sticky -top-5 -mx-5 -mt-5 mb-4 rounded-none border-x-0 border-t-0 bg-panel px-5 py-3">
+      <div className="sticky -top-6 -mx-6 -mt-6 mb-4 border-b border-divider bg-panel px-6 py-3">
         <dl className="grid grid-cols-3 gap-2 text-sm">
-          <div><dt className="text-xs text-muted-foreground">Received</dt><dd><Amount value={payment.amountReceived} /></dd></div>
-          <div><dt className="text-xs text-muted-foreground">Allocated</dt><dd><Amount value={fromPaise(toPaise(payment.allocatedAmount) + enteredPaise)} /></dd></div>
-          <div><dt className="text-xs text-muted-foreground">Unallocated</dt><dd className={`font-semibold ${leftPaise < 0 ? "text-destructive" : ""}`}><Amount value={fromPaise(leftPaise)} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Received</dt><dd><Amount value={payment.amountReceived} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Allocated</dt><dd><Amount value={fromPaise(toPaise(payment.allocatedAmount) + enteredPaise)} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Unallocated</dt><dd className={`font-semibold ${leftPaise < 0 ? "text-destructive" : ""}`}><Amount value={fromPaise(leftPaise)} /></dd></div>
         </dl>
       </div>
 
@@ -113,15 +113,15 @@ export function AllocationPanel({ payment, open, onOpenChange }: { payment: Paym
       ) : campaigns.isError ? (
         <p className="text-sm text-destructive">Could not load this agency&apos;s campaigns.</p>
       ) : campaigns.data.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">This agency has no campaigns with an outstanding balance. The payment stays unallocated until a campaign is added.</p>
+        <p className="text-small text-muted-foreground">This agency has no campaigns with an outstanding balance. The payment stays unallocated until a campaign is added.</p>
       ) : (
         <>
-          <Button type="button" variant="outline" size="lg" className="mb-3 h-10 w-full" onClick={fillOldestFirst} disabled={remainingPaise <= 0}>
+          <Button type="button" variant="outline" size="lg" className="mb-3 w-full" onClick={fillOldestFirst} disabled={remainingPaise <= 0}>
             Fill oldest first
           </Button>
-          <ul className="glass rounded-3xl px-4 py-1">
+          <ul className="card divide-y divide-divider overflow-hidden px-5">
             {campaigns.data.items.map((c) => (
-              <li key={c.id} className="border-b border-glass-border py-3 last:border-0">
+              <li key={c.id} className="py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="min-w-0 truncate font-medium"><span className="font-mono">{c.code}</span>{c.name && ` · ${c.name}`}</p>
                   <p className="shrink-0 text-sm text-muted-foreground">Outstanding <Amount value={c.outstandingAmount} className="text-foreground" /></p>
@@ -137,7 +137,7 @@ export function AllocationPanel({ payment, open, onOpenChange }: { payment: Paym
           </ul>
         </>
       )}
-      {banner && <p role="alert" className="mt-3 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{banner}</p>}
+      {banner && <p role="alert" className="mt-3 rounded-md border border-destructive/30 bg-destructive-subtle px-3 py-2.5 text-small text-destructive">{banner}</p>}
     </FormSheet>
   );
 }

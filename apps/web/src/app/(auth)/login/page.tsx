@@ -11,6 +11,7 @@ import { api, errorMessage } from "@/lib/api";
 import { ME_QUERY_KEY } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Backdrop } from "@/components/shell/backdrop";
+import { BrandWordmark } from "@/components/shell/brand";
 
 /** Sign-in: always dark, glass card over an animated backdrop. The app itself follows the user's theme. */
 export default function LoginPage() {
@@ -37,8 +38,8 @@ export default function LoginPage() {
       <Backdrop />
 
       <div className="animate-pop-in relative w-full max-w-[400px] rounded-3xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-xl sm:p-7">
-        <p className="font-mono text-xs font-semibold tracking-[0.2em] text-brand">TAGGIFY</p>
-        <h1 className="mt-2.5 text-[25px] leading-8 font-bold tracking-tight">Welcome back.</h1>
+        <BrandWordmark forceDark priority className="h-7" />
+        <h1 className="mt-5 text-[25px] leading-8 font-bold tracking-tight">Welcome back.</h1>
         <p className="mt-1 text-sm text-muted-foreground">Sign in to your campaigns and every payment against them.</p>
 
         <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">

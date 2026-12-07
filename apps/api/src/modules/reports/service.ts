@@ -158,15 +158,15 @@ export async function buildReport(type: ReportType, q: ReportQuery): Promise<Rep
       break;
     }
     case "page": {
-      columns = [col("code", "Page ID"), col("name", "Page"), col("platform", "Platform"), col("campaigns", "Campaigns", "int"),
+      columns = [col("code", "Page ID"), col("name", "Page"), col("agency", "Agency"), col("platform", "Platform"), col("campaigns", "Campaigns", "int"),
         col("value", "Campaign value", "money"), col("allocated", "Allocated", "money"), col("outstanding", "Outstanding", "money")];
       data = await rows(sql`
         WITH ${s.campaignCte}, cf AS (SELECT * FROM c ${s.campaignStatusWhere})
-        SELECT pg.code, pg.name, pg.platform, COUNT(cf.id)::int AS campaigns,
+        SELECT pg.code, pg.name, ag.name AS agency, pg.platform, COUNT(cf.id)::int AS campaigns,
           COALESCE(SUM(cf.agreed), 0)::numeric(14,2) AS value, COALESCE(SUM(cf.allocated), 0)::numeric(14,2) AS allocated,
           COALESCE(SUM(cf.agreed - cf.allocated), 0)::numeric(14,2) AS outstanding
-        FROM cf JOIN ${pages} pg ON pg.id = cf.page_id
-        GROUP BY pg.id, pg.code, pg.name, pg.platform ORDER BY pg.name`);
+        FROM cf JOIN ${pages} pg ON pg.id = cf.page_id LEFT JOIN ${agencies} ag ON ag.id = pg.agency_id
+        GROUP BY pg.id, pg.code, pg.name, ag.name, pg.platform ORDER BY ag.name, pg.name`);
       break;
     }
   }

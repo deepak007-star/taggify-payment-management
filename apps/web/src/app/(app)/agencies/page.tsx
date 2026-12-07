@@ -37,7 +37,9 @@ function AgenciesRegister() {
   const { can } = useAuth();
   const { get, set } = useListParams();
   const isDesktop = useIsDesktop();
-  const [formOpen, setFormOpen] = useState(() => get("new") === "1");
+  const [localOpen, setFormOpen] = useState(false);
+  // Opened by the button here, or by "+ New" from anywhere (?new=1), including on this screen.
+  const formOpen = localOpen || get("new") === "1";
 
   const q = get("q");
   const status = get("status");
@@ -61,9 +63,10 @@ function AgenciesRegister() {
     <>
       <PageHeader
         title="Agencies"
+        description="Who books campaigns and pays for them."
         actions={
           can("agency.create") && (
-            <Button size="lg" className="h-10" onClick={() => setFormOpen(true)}>
+            <Button onClick={() => setFormOpen(true)}>
               <Plus className="size-4" aria-hidden />
               New agency
             </Button>
@@ -99,7 +102,7 @@ function AgenciesRegister() {
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => list.refetch()} />
       ) : list.data.items.length === 0 ? (
-        <EmptyState message={q || status ? "No agencies match these filters." : "No agencies yet."} action={can("agency.create") && !q && !status && <Button size="lg" className="h-10" onClick={() => setFormOpen(true)}>New agency</Button>} />
+        <EmptyState message={q || status ? "No agencies match these filters." : "No agencies yet."} action={can("agency.create") && !q && !status && <Button onClick={() => setFormOpen(true)}>New agency</Button>} />
       ) : isDesktop ? (
         <RegisterGrid
           rows={list.data.items}

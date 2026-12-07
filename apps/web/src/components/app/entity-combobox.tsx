@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { PermissionKey } from "@taggify/shared";
 
-export type Option = { id: string; code: string; name: string; status?: string };
+export type Option = { id: string; code: string; name: string; status?: string; agencyId?: string | null };
 
 /**
  * Searchable picker for agencies and pages with inline "Create 'name'" (DESIGN.md §5), so a
@@ -27,6 +27,7 @@ export function EntityCombobox({
   disabled,
   includeId,
   placeholder,
+  agencyId,
 }: {
   id: string;
   kind: "agencies" | "pages";
@@ -37,6 +38,8 @@ export function EntityCombobox({
   /** Keep an inactive record selectable when editing something that already uses it. */
   includeId?: string;
   placeholder?: string;
+  /** Pages only: list (and create) just this agency's pages. A page belongs to one agency. */
+  agencyId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -46,10 +49,18 @@ export function EntityCombobox({
   const createKey: PermissionKey = kind === "agencies" ? "agency.create" : "page.create";
   const noun = kind === "agencies" ? "agency" : "page";
 
+  // Wait for a pause in typing before searching, and only load options while the list is open.
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search), search ? 200 : 0);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const options = useQuery({
-    queryKey: [kind, "options", search, includeId],
-    queryFn: () => api.get<Option[]>(`/api/${kind}/options`, { q: search, include: includeId }),
+    queryKey: [kind, "options", query, includeId, agencyId],
+    queryFn: () => api.get<Option[]>(`/api/${kind}/options`, { q: query, include: includeId, agencyId: kind === "pages" ? agencyId : undefined }),
     placeholderData: (prev) => prev,
+    enabled: open,
   });
 
   // Resolve the label of the current value even when it is not in the search results.
@@ -63,13 +74,16 @@ export function EntityCombobox({
   const current = options.data?.find((o) => o.id === value) ?? selected.data;
   const trimmed = search.trim();
   const exact = options.data?.some((o) => o.name.toLowerCase() === trimmed.toLowerCase());
-  const canCreate = can(createKey) && trimmed.length > 0 && !exact;
+  // A new page needs its agency, so inline create is offered only when the picker is scoped to one.
+  const canCreate = can(createKey) && trimmed.length > 0 && !exact && (kind === "agencies" || !!agencyId);
 
   async function createInline() {
     setCreating(true);
     try {
-      const created = await api.post<Option>(`/api/${kind}`, kind === "pages" ? { name: trimmed } : { name: trimmed, confirmDuplicate: true });
-      await queryClient.invalidateQueries({ queryKey: [kind] });
+      const created = await api.post<Option>(`/api/${kind}`, kind === "pages" ? { name: trimmed, agencyId } : { name: trimmed, confirmDuplicate: true });
+      // Show the new record's label at once; the lists refresh in the background.
+      queryClient.setQueryData([kind, "option", created.id], created);
+      void queryClient.invalidateQueries({ queryKey: [kind] });
       onChange(created.id, created);
       toast.success(`${created.code} created`);
       setOpen(false);

@@ -36,7 +36,8 @@ export const attachSession: RequestHandler = async (req, res, next) => {
     if (!token) return next();
     const resolved = await resolveSession(token);
     if (!resolved) return next();
-    const permissions = await loadPermissions(resolved.user);
+    const permissions =
+      resolved.user.role === "super_admin" ? new Set(ALL_PERMISSIONS) : new Set(resolved.permissionKeys.filter(isPermissionKey));
     res.locals.auth = {
       sessionId: resolved.sessionId,
       token,

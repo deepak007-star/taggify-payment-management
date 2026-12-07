@@ -16,6 +16,17 @@ const SEQUENCES = {
 
 export type CodedEntity = keyof typeof SEQUENCES;
 
+/** Reserves `count` consecutive-ish codes in one round-trip, in ascending order. */
+export async function nextCodes(db: DbOrTx, entity: CodedEntity, count: number): Promise<string[]> {
+  if (count <= 0) return [];
+  const { seq, prefix } = SEQUENCES[entity];
+  const result = await db.execute<{ n: string }>(sql`SELECT nextval(${seq}) AS n FROM generate_series(1, ${count}::int)`);
+  return result.rows
+    .map((r) => Number(r.n))
+    .sort((a, b) => a - b)
+    .map((n) => `${prefix}-${String(n).padStart(4, "0")}`);
+}
+
 export async function nextCode(db: DbOrTx, entity: CodedEntity): Promise<string> {
   const { seq, prefix } = SEQUENCES[entity];
   const result = await db.execute<{ n: string }>(sql`SELECT nextval(${seq}) AS n`);

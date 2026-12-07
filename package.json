@@ -12,6 +12,7 @@
     "dev": "pnpm -r --parallel dev",
     "dev:api": "pnpm --filter @taggify/api dev",
     "dev:web": "pnpm --filter @taggify/web dev",
+    "app": "pnpm --filter @taggify/web build && pnpm -r --parallel start",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm --filter @taggify/api test",

@@ -5,14 +5,15 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Tokens follow DESIGN.md §3.2. Brand colours (fixed): teal #07899A, icy blue #EFF8FA,
- * white #FFFFFF, charcoal #202A2D, soft teal border #C9E3E7. Everything else is derived.
+ * Visual language ported from the Taggify workspace reference (invoice-taggify client-v2):
+ * flat white cards on an off-white canvas, 10px controls, 16px cards, 70px top bar, 240px
+ * sidebar. Colours are Taggify Payment's own (teal), everything else matches the reference.
  */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
+  --font-mono: var(--font-sans);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -28,15 +29,19 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
+  --color-ring-soft: var(--ring-soft);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-divider: var(--divider);
   --color-destructive: var(--destructive);
   --color-destructive-subtle: var(--destructive-subtle);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-kbd: var(--kbd);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
@@ -44,117 +49,139 @@
   --color-primary-text: var(--primary-text);
   --color-primary-subtle: var(--primary-subtle);
   --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
   --color-cta: var(--cta);
   --color-panel: var(--panel);
   --color-surface: var(--surface);
-  --color-glass: var(--glass);
-  --color-glass-border: var(--glass-border);
-  --color-app-bg: var(--app-bg);
   --color-success: var(--success);
   --color-success-subtle: var(--success-subtle);
   --color-warning: var(--warning);
   --color-warning-subtle: var(--warning-subtle);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
   --color-neutral-subtle: var(--neutral-subtle);
+  --color-tile-teal: var(--tile-teal);
+  --color-tile-teal-icon: var(--tile-teal-icon);
+  --color-tile-amber: var(--tile-amber);
+  --color-tile-amber-icon: var(--tile-amber-icon);
+  --color-tile-mint: var(--tile-mint);
+  --color-tile-mint-icon: var(--tile-mint-icon);
+  --color-tile-coral: var(--tile-coral);
+  --color-tile-coral-icon: var(--tile-coral-icon);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: 8px;
+  /* Reference radii: 7 pills, 10 controls, 12 lg, 16 cards, 20 modals, 24 */
+  --radius-xs: 5px;
+  --radius-sm: 7px;
   --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-2xl: 24px;
-  --radius-3xl: 28px;
-  --radius-4xl: 36px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 28px;
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
 }
 
 :root {
-  --background: #eef6f8;
-  --app-bg: #eef6f8;
-  --foreground: #202a2d;
-  /* Glass: translucent surfaces over the animated backdrop (same recipe as the sign-in card). */
-  --glass: rgb(255 255 255 / 0.62);
-  --glass-border: rgb(7 137 154 / 0.18);
-  --glass-shadow: 0 10px 40px -18px rgb(7 137 154 / 0.35);
-  --surface: var(--glass);
-  --panel: rgb(7 137 154 / 0.08);
-  --card: var(--glass);
-  --card-foreground: #202a2d;
-  --popover: rgb(255 255 255 / 0.85);
-  --popover-foreground: #202a2d;
+  --background: #f3f7f8;        /* canvas: off-white with a hint of the brand */
+  --foreground: #20231f;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #20231f;
+  --popover: #ffffff;
+  --popover-foreground: #141414;
+  --panel: #eaf4f6;             /* tinted section band */
 
-  /* Primary fill is the darker teal so button labels pass 4.5:1; brand teal stays on nav, icons, highlights. */
-  --primary: #06707e;
+  --primary: #06707e;           /* solid CTA (reference: black) */
   --primary-foreground: #ffffff;
-  --primary-text: #06707e;
-  --primary-subtle: #eff8fa;
-  --brand: #07899a;
-  /* Filled buttons in both themes: white text on it is 5.8:1. */
   --cta: #06707e;
+  --primary-text: #06707e;
+  --primary-subtle: #e3f2f4;
+  --brand: #07899a;             /* active tab, dot, accent bar (reference: orange) */
+  --brand-soft: #e3f2f4;        /* active nav row */
+  --brand-line: #c9e3e7;        /* active nav edge */
 
-  --secondary: #eff8fa;
-  --secondary-foreground: #202a2d;
-  --muted: #eef2f3;
-  --muted-foreground: #56676b;
-  --accent: #eff8fa;
-  --accent-foreground: #202a2d;
+  --secondary: #ffffff;         /* outline button */
+  --secondary-foreground: #141414;
+  --muted: #f0f4f5;             /* search field, soft tags */
+  --muted-foreground: #65706d;
+  --faint: #8e8e8e;             /* handles, meta */
+  --kbd: #e4ebed;
+  --accent: #f4f7f8;            /* row hover */
+  --accent-foreground: #141414;
 
-  --success: #1b7a43;
-  --success-subtle: #e6f4ec;
-  --warning: #8a5a00;
-  --warning-subtle: #fbf1dc;
-  --destructive: #b42318;
-  --destructive-subtle: #fce9e7;
-  --neutral-subtle: #eef2f3;
+  --success: #16a34a;
+  --success-subtle: #e7f7ed;
+  --warning: #c27803;
+  --warning-subtle: #fff3dc;
+  --destructive: #c42b12;
+  --destructive-subtle: #feeae5;
+  --info: #254ec4;
+  --info-subtle: #e8eefe;
+  --neutral-subtle: #f0f4f5;
 
-  --border: var(--glass-border);
-  --border-strong: #6b979f;
-  --input: rgb(7 137 154 / 0.28);
+  --tile-teal: #f1f9fa;  --tile-teal-icon: #dcf0f3;
+  --tile-amber: #fffaf1; --tile-amber-icon: #fdefd6;
+  --tile-mint: #f2fbf6;  --tile-mint-icon: #ddf5e7;
+  --tile-coral: #fff6f3; --tile-coral-icon: #fde4dc;
+
+  --border: #e3e8e9;
+  --border-strong: #c7d3d6;
+  --divider: #ecf1f2;
+  --input: #d3dcdf;
   --ring: #07899a;
+  --ring-soft: #cfe7ea;
 
   --chart-1: #07899a;
-  --chart-2: #56676b;
-  --chart-3: #1b7a43;
-  --chart-4: #8a5a00;
-  --chart-5: #b42318;
+  --chart-2: #65706d;
+  --chart-3: #16a34a;
+  --chart-4: #c27803;
+  --chart-5: #c42b12;
   --radius: 10px;
 
-  --sidebar: var(--glass);
-  --sidebar-foreground: #202a2d;
+  --sidebar: #fbfdfd;
+  --sidebar-foreground: #222222;
   --sidebar-primary: #07899a;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eff8fa;
+  --sidebar-accent: #e3f2f4;
   --sidebar-accent-foreground: #06707e;
-  --sidebar-border: #c9e3e7;
+  --sidebar-border: #ecf1f2;
   --sidebar-ring: #07899a;
+
+  --shadow-1: 0 1px 2px rgb(16 24 26 / 0.04);
+  --shadow-2: 0 1px 3px rgb(16 24 26 / 0.05), 0 10px 30px -22px rgb(16 24 26 / 0.25);
 }
 
 .dark {
-  --background: #070d10;
-  --app-bg: #070d10;
+  --background: #0e1416;
   --foreground: #e6eef0;
-  --glass: rgb(255 255 255 / 0.06);
-  --glass-border: rgb(255 255 255 / 0.10);
-  --glass-shadow: 0 10px 40px -18px rgb(0 0 0 / 0.6);
-  --surface: var(--glass);
-  --panel: rgb(43 179 196 / 0.10);
-  --card: var(--glass);
+  --surface: #161e21;
+  --card: #161e21;
   --card-foreground: #e6eef0;
-  --popover: rgb(23 33 36 / 0.92);
+  --popover: #1a2326;
   --popover-foreground: #e6eef0;
+  --panel: #13272c;
 
   --primary: #2bb3c4;
   --primary-foreground: #06262b;
+  --cta: #06707e;
   --primary-text: #5ccad8;
   --primary-subtle: #12313a;
   --brand: #2bb3c4;
-  --cta: #06707e;
+  --brand-soft: #12313a;
+  --brand-line: #1f4a52;
 
-  --secondary: #13272c;
+  --secondary: #161e21;
   --secondary-foreground: #e6eef0;
-  --muted: #222e31;
+  --muted: #1d272a;
   --muted-foreground: #9db0b4;
-  --accent: #13272c;
+  --faint: #7d8d91;
+  --kbd: #263236;
+  --accent: #1b2528;
   --accent-foreground: #e6eef0;
 
   --success: #5cc98a;
@@ -163,12 +190,21 @@
   --warning-subtle: #3a2c10;
   --destructive: #f0857a;
   --destructive-subtle: #3f1a16;
+  --info: #8fb0ff;
+  --info-subtle: #1a2742;
   --neutral-subtle: #222e31;
 
-  --border: var(--glass-border);
-  --border-strong: #5e7d83;
-  --input: rgb(255 255 255 / 0.14);
+  --tile-teal: #112428;  --tile-teal-icon: #16363c;
+  --tile-amber: #2a2214; --tile-amber-icon: #3a2c10;
+  --tile-mint: #122a1e;  --tile-mint-icon: #163a28;
+  --tile-coral: #2c1816; --tile-coral-icon: #3f1a16;
+
+  --border: #263236;
+  --border-strong: #3f575c;
+  --divider: #1f2a2d;
+  --input: #34444a;
   --ring: #2bb3c4;
+  --ring-soft: #1f4a52;
 
   --chart-1: #2bb3c4;
   --chart-2: #9db0b4;
@@ -176,14 +212,17 @@
   --chart-4: #e5b35a;
   --chart-5: #f0857a;
 
-  --sidebar: var(--glass);
+  --sidebar: #10181a;
   --sidebar-foreground: #e6eef0;
   --sidebar-primary: #2bb3c4;
   --sidebar-primary-foreground: #06262b;
-  --sidebar-accent: #13272c;
+  --sidebar-accent: #12313a;
   --sidebar-accent-foreground: #5ccad8;
-  --sidebar-border: #2a3c40;
+  --sidebar-border: #1f2a2d;
   --sidebar-ring: #2bb3c4;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 1px 3px rgb(0 0 0 / 0.35), 0 10px 30px -22px rgb(0 0 0 / 0.6);
 }
 
 @layer base {
@@ -193,19 +232,67 @@
   html {
     @apply font-sans;
     color-scheme: light;
+    -webkit-text-size-adjust: 100%;
   }
   html.dark {
     color-scheme: dark;
   }
   body {
-    @apply bg-app-bg text-foreground;
+    @apply bg-background text-foreground;
+    font-size: 14px;
+    line-height: 21px;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  /* Inputs stay 16px so iOS does not zoom on focus (DESIGN.md §3.4). */
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--foreground);
+  }
+  /* No visible scrollbars anywhere in the app; areas still scroll with wheel, touch and keyboard. */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  /* Everything clickable shows the hand cursor; disabled controls show not-allowed. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"],
+  [role="option"],
+  [role="tab"],
+  [role="radio"],
+  [role="switch"],
+  [role="combobox"],
+  a[href],
+  select,
+  summary,
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="date"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  /* Inputs stay 16px on phones so iOS does not zoom on focus; 14px from tablets up. */
   input,
   select,
   textarea {
-    font-size: 1rem;
+    font-size: 16px;
+  }
+  @media (min-width: 768px) {
+    input,
+    select,
+    textarea {
+      font-size: 14px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -218,11 +305,89 @@
   }
 }
 
+/* ── Reference type scale (tokens.css §type). Use these; never ad-hoc sizes. ── */
+@utility text-display { font-size: 32px; line-height: 38px; letter-spacing: -0.03em; font-weight: 700; }
+@utility text-h1 { font-size: 32px; line-height: 40px; letter-spacing: -0.02em; font-weight: 700; }
+@utility text-h2 { font-size: 24px; line-height: 32px; letter-spacing: -0.02em; font-weight: 650; }
+@utility text-section { font-size: 20px; line-height: 28px; letter-spacing: -0.02em; font-weight: 650; }
+@utility text-card-title { font-size: 16px; line-height: 24px; letter-spacing: -0.01em; font-weight: 600; }
+@utility text-body-lg { font-size: 16px; line-height: 24px; }
+@utility text-body { font-size: 14px; line-height: 21px; }
+@utility text-body-strong { font-size: 14px; line-height: 21px; font-weight: 600; }
+@utility text-small { font-size: 13px; line-height: 18px; }
+@utility text-caption { font-size: 12px; line-height: 16px; font-weight: 500; }
+@utility text-micro { font-size: 11px; line-height: 14px; font-weight: 500; }
+@utility text-th { font-size: 11px; line-height: 16px; letter-spacing: 0.04em; font-weight: 600; }
+@utility text-kpi { font-size: 28px; line-height: 32px; letter-spacing: -0.02em; font-weight: 700; }
+@utility text-eyebrow { font-size: 11px; line-height: 16px; letter-spacing: 0.06em; font-weight: 600; text-transform: uppercase; }
+
+/* ── Surfaces ── */
+@utility card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-2);
+}
+@utility card-flat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-1);
+}
+/* Kept as aliases so older markup keeps working; both now draw flat cards. */
+@utility glass {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
+}
+@utility glass-soft {
+  background: var(--secondary);
+  border: 1px solid var(--input);
+}
+@utility glass-solid {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 40px -16px rgb(0 0 0 / 0.25);
+}
+@utility shadow-1 { box-shadow: var(--shadow-1); }
+@utility shadow-2 { box-shadow: var(--shadow-2); }
+@utility shadow-focus { box-shadow: 0 0 0 3px var(--ring-soft); }
+
+/* Section heading with the short accent bar in front (reference .section-heading). */
+@utility section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  &::before {
+    content: "";
+    display: block;
+    width: 4px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--brand);
+    flex-shrink: 0;
+  }
+}
+/* Short accent rule under a hero block (reference dashboard intro). */
+@utility accent-rule {
+  display: block;
+  width: 64px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--brand);
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Motion. Short, meaningful, and off entirely under prefers-reduced-motion (see @layer base). */
+/* Amounts, IDs and dates share the sans face; equal-width digits keep columns aligned. */
+@utility font-mono {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion: short and meaningful; off under prefers-reduced-motion (see @layer base). */
 @keyframes page-enter {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -232,58 +397,43 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes pop-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.9); }
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @utility animate-page-enter {
-  animation: page-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: page-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @utility animate-pop-in {
-  animation: pop-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-/* Rows ease in one after another; capped so long lists never feel slow. */
 @utility animate-rows {
-  & > li {
-    animation: row-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  & > li:nth-child(1) { animation-delay: 0ms; }
-  & > li:nth-child(2) { animation-delay: 30ms; }
-  & > li:nth-child(3) { animation-delay: 60ms; }
-  & > li:nth-child(4) { animation-delay: 90ms; }
-  & > li:nth-child(5) { animation-delay: 120ms; }
-  & > li:nth-child(6) { animation-delay: 150ms; }
-  & > li:nth-child(7) { animation-delay: 180ms; }
-  & > li:nth-child(8) { animation-delay: 210ms; }
-  & > li:nth-child(n + 9) { animation-delay: 240ms; }
+  & > li { animation: row-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  & > li:nth-child(2) { animation-delay: 25ms; }
+  & > li:nth-child(3) { animation-delay: 50ms; }
+  & > li:nth-child(4) { animation-delay: 75ms; }
+  & > li:nth-child(5) { animation-delay: 100ms; }
+  & > li:nth-child(6) { animation-delay: 125ms; }
+  & > li:nth-child(n + 7) { animation-delay: 150ms; }
 }
-/* Press feedback and hover lift for anything tappable. */
 @utility pressable {
-  transition: transform 120ms ease, box-shadow 160ms ease, background-color 160ms ease;
-  &:active { transform: scale(0.97); }
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease, border-color 120ms ease;
+  &:active { transform: scale(0.98); }
 }
 @utility hover-lift {
-  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
-  &:hover { transform: translateY(-1px); box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.25); }
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease, border-color 120ms ease;
+  &:hover { border-color: var(--brand-line); }
 }
 
-/* Glass surface: the sign-in card's recipe, reused for every panel in the app. */
-@utility glass {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-}
-@utility glass-soft {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* The floating "+" steps aside while a sheet or dialog is open. */
+body:has([data-slot="sheet-content"]) .speed-dial,
+body:has([data-slot="dialog-content"]) .speed-dial,
+body:has([data-slot="alert-dialog-content"]) .speed-dial {
+  display: none;
 }
 
-/* Backdrop (app-wide and sign-in): faint grid, drifting aurora blobs, rising bokeh orbs. */
+/* Login backdrop (sign-in page only): faint grid, drifting aurora blobs, rising bokeh orbs. */
 .login-grid {
-  --grid-line: rgb(7 137 154 / 0.08);
+  --grid-line: rgb(255 255 255 / 0.04);
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
@@ -329,9 +479,6 @@
   75% { transform: translate(calc(var(--sway, 30px) * -1), -90vh); }
   100% { transform: translate(0, -130vh); }
 }
-.dark .login-grid { --grid-line: rgb(255 255 255 / 0.04); }
-/* Light theme: the same blobs, lighter touch. */
-:root:not(.dark) .login-aurora { filter: blur(80px); opacity: 0.55; }
 .login-orb {
   background: radial-gradient(circle at 35% 35%, rgb(255 255 255 / 0.5), color-mix(in oklab, var(--brand) 60%, transparent) 45%, transparent 72%);
   filter: blur(1px);

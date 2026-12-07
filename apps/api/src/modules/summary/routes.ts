@@ -33,7 +33,7 @@ summaryRouter.get(
     const monthStart = `${today.slice(0, 7)}-01`;
     const fy = financialYearRange(today);
 
-    const [c] = await db
+    const cQuery = db
       .execute<{
         campaign_count: string;
         total_value: string;
@@ -61,7 +61,7 @@ summaryRouter.get(
       FROM c`)
       .then((r) => r.rows);
 
-    const [p] = await db
+    const pQuery = db
       .execute<{ unallocated: string; this_month: string; this_fy: string }>(sql`
       SELECT
         COALESCE(SUM(${payments.amountReceived} - COALESCE((SELECT SUM(${paymentAllocations.amount}) FROM ${paymentAllocations}
@@ -70,6 +70,7 @@ summaryRouter.get(
         COALESCE(SUM(${payments.amountReceived}) FILTER (WHERE ${payments.paymentDate} BETWEEN ${fy.from}::date AND ${fy.to}::date), 0)::numeric(14,2) AS this_fy
       FROM ${payments} WHERE ${payments.status} = 'active'`)
       .then((r) => r.rows);
+    const [[c], [p]] = await Promise.all([cQuery, pQuery]);
 
     const totalValue = Number(c?.total_value ?? 0);
     const totalAllocated = Number(c?.total_allocated ?? 0);

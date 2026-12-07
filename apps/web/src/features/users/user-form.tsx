@@ -53,7 +53,7 @@ export function UserFormSheet({ open, onOpenChange, onSaved }: { open: boolean; 
       footer={
         <FormActions>
           <SubmitButton form="user-form" pending={save.isPending}>Save user</SubmitButton>
-          <Button type="button" variant="outline" size="lg" className="h-11 sm:w-auto" onClick={() => close(false)}>Cancel</Button>
+          <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => close(false)}>Cancel</Button>
         </FormActions>
       }
     >
@@ -62,17 +62,17 @@ export function UserFormSheet({ open, onOpenChange, onSaved }: { open: boolean; 
         save.mutate({ ...v, permissions });
       })}>
         <Field label="Name" htmlFor="user-name" required error={errors.name?.message}>
-          <Input id="user-name" autoFocus className="h-11" aria-invalid={!!errors.name} {...form.register("name")} />
+          <Input id="user-name" autoFocus aria-invalid={!!errors.name} {...form.register("name")} />
         </Field>
         <Field label="Email (login)" htmlFor="user-email" required error={errors.email?.message}>
-          <Input id="user-email" type="email" inputMode="email" autoComplete="off" className="h-11" aria-invalid={!!errors.email} {...form.register("email")} />
+          <Input id="user-email" type="email" inputMode="email" autoComplete="off" aria-invalid={!!errors.email} {...form.register("email")} />
         </Field>
         <Field label="Temporary password" htmlFor="user-password" required error={errors.password?.message} hint="At least 10 characters. Share it with the user; they can change it after signing in.">
-          <Input id="user-password" type="text" autoComplete="new-password" className="h-11 font-mono" aria-invalid={!!errors.password} {...form.register("password")} />
+          <Input id="user-password" type="text" autoComplete="new-password" className="font-mono" aria-invalid={!!errors.password} {...form.register("password")} />
         </Field>
         <Field label="Role" htmlFor="user-role" required error={errors.role?.message}>
           <Select value={role} onValueChange={(v) => form.setValue("role", v as CreateUserInput["role"], { shouldDirty: true })}>
-            <SelectTrigger id="user-role" className="h-11 w-full"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="user-role" className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="admin">Admin — business operations</SelectItem>
               <SelectItem value="super_admin">Super Admin — users and access</SelectItem>
@@ -82,12 +82,12 @@ export function UserFormSheet({ open, onOpenChange, onSaved }: { open: boolean; 
         {role === "admin" && (
           <Field label="Permission preset" htmlFor="user-preset" hint={PERMISSION_PRESETS.find((p) => p.key === preset)?.description}>
             <Select value={preset} onValueChange={setPreset}>
-              <SelectTrigger id="user-preset" className="h-11 w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="user-preset" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>{PERMISSION_PRESETS.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
         )}
-        {banner && <p role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{banner}</p>}
+        {banner && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-subtle px-3 py-2.5 text-small text-destructive">{banner}</p>}
         <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
       </form>
     </FormSheet>

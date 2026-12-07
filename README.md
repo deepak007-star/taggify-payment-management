@@ -36,6 +36,13 @@ pnpm dev:api                # http://localhost:4100
 pnpm dev:web                # http://localhost:3000  (proxies /api/* to the API)
 ```
 
+`pnpm dev:*` is for changing code: it compiles each screen the first time you open it, so first
+clicks are slow. To just use the app at full speed, build once and run the production version:
+
+```bash
+pnpm app                    # builds the web app, then starts web (3000) and API (4100)
+```
+
 Sign in at http://localhost:3000/login with the seeded Super Admin (see `.env`).
 
 ## Checks
@@ -63,6 +70,10 @@ pnpm build
 | Theme tokens | `apps/web/src/app/globals.css`, `apps/web/src/lib/mui-theme.ts` |
 | App shell and navigation | `apps/web/src/components/shell/` |
 | Screens | `apps/web/src/app/(app)/` with forms in `apps/web/src/features/` |
+
+## Agencies and pages
+
+Every page belongs to exactly one agency (`pages.agency_id`). A campaign can only use a page of its own agency; the API rejects anything else (`page_agency_mismatch`) and the campaign form lists only the chosen agency's pages. A page that already has campaigns cannot move to another agency. Merging an agency moves its pages along with its campaigns and payments.
 
 ## Backup and restore
 

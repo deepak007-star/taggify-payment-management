@@ -50,7 +50,8 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
     ? sql`JOIN ${campaigns} pc ON pc.id = ${paymentAllocations.campaignId} AND pc.page_id = ${query.pageId}`
     : sql``;
 
-  const [c] = await db
+  // The five reads are independent: start them all, then wait once.
+  const cQuery = db
     .execute<{
       campaign_count: string; total_value: string; total_allocated: string; total_overdue: string;
       unpaid: string; partial: string; paid: string; overdue: string;
@@ -72,7 +73,7 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
       FROM c`)
     .then((r) => r.rows);
 
-  const [p] = await db
+  const pQuery = db
     .execute<{ allocated_in_range: string; unallocated: string; this_month: string; this_fy: string }>(sql`
       SELECT
         COALESCE((SELECT SUM(${paymentAllocations.amount}) FROM ${paymentAllocations} ${allocPageJoin}
@@ -85,7 +86,7 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
            ${query.agencyId ? sql`AND ${payments.agencyId} = ${query.agencyId}` : sql``}), 0)::numeric(14,2) AS this_fy`)
     .then((r) => r.rows);
 
-  const byAgency = await db
+  const byAgencyQuery = db
     .execute<{ agency_id: string; agency_name: string; campaign_count: string; total_value: string; total_allocated: string }>(sql`
       SELECT ${agencies.id} AS agency_id, ${agencies.name} AS agency_name, COUNT(${campaigns.id})::int AS campaign_count,
         COALESCE(SUM(${campaigns.agreedAmount}), 0)::numeric(14,2) AS total_value,
@@ -101,7 +102,7 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
   const trendAgency = query.agencyId ? sql`AND ${campaigns.agencyId} = ${query.agencyId}` : sql``;
   const trendPage = query.pageId ? sql`AND ${campaigns.pageId} = ${query.pageId}` : sql``;
   const trendPayAgency = query.agencyId ? sql`AND ${payments.agencyId} = ${query.agencyId}` : sql``;
-  const trendRows = await db
+  const trendQuery = db
     .execute<{ month: string; booked: string; received: string }>(sql`
       WITH months AS (
         SELECT generate_series(${trendEnd}::date - interval '11 months', ${trendEnd}::date, interval '1 month')::date AS m
@@ -113,9 +114,8 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
           WHERE ${payments.status} = 'active' AND date_trunc('month', ${payments.paymentDate}) = months.m ${trendPayAgency}), 0)::numeric(14,2) AS received
       FROM months ORDER BY months.m`)
     .then((r) => r.rows);
-  const monthlyTrend: MonthlyTrendRow[] = trendRows.map((r) => ({ month: r.month, booked: money(r.booked), received: money(r.received) }));
 
-  const pageRows = await db
+  const pageQuery = db
     .execute<{ page_id: string; page_name: string; total_value: string; total_allocated: string }>(sql`
       SELECT ${pages.id} AS page_id, ${pages.name} AS page_name,
         COALESCE(SUM(${campaigns.agreedAmount}), 0)::numeric(14,2) AS total_value,
@@ -127,6 +127,9 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
       ORDER BY total_value DESC
       LIMIT 10`)
     .then((r) => r.rows);
+
+  const [[c], [p], byAgency, trendRows, pageRows] = await Promise.all([cQuery, pQuery, byAgencyQuery, trendQuery, pageQuery]);
+  const monthlyTrend: MonthlyTrendRow[] = trendRows.map((r) => ({ month: r.month, booked: money(r.booked), received: money(r.received) }));
   const pageBreakdown: PageBreakdownRow[] = pageRows.map((r) => ({
     pageId: r.page_id,
     pageName: r.page_name,

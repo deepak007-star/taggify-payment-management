@@ -44,12 +44,12 @@ export function FormSheet({
         side="right"
         className="w-full gap-0 p-0 sm:max-w-full md:max-w-[480px] data-[side=right]:sm:max-w-full md:data-[side=right]:max-w-[480px]"
       >
-        <SheetHeader className="border-b border-glass-border px-5 py-4 pr-14">
+        <SheetHeader className="border-b border-divider px-6 py-5 pr-14">
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : <SheetDescription className="sr-only">{title}</SheetDescription>}
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
-        <div className="border-t border-glass-border px-5 py-4 pb-safe">{footer}</div>
+        <div className="flex-1 overflow-y-auto px-6 py-6">{children}</div>
+        <div className="border-t border-divider bg-muted/40 px-6 py-4 pb-safe">{footer}</div>
       </SheetContent>
     </Sheet>
   );
@@ -74,17 +74,17 @@ export function Field({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={htmlFor}>
+      <Label htmlFor={htmlFor} className="text-[13px] font-medium">
         {label}
         {required && <span className="sr-only"> (required)</span>}
       </Label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} className="text-sm text-destructive">
+        <p id={`${htmlFor}-error`} className="text-small text-destructive">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-sm text-muted-foreground">{hint}</p>
+        <p className="text-small text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   );
@@ -102,7 +102,7 @@ export function MoreDetails({ children, storageKey = "form.moreDetails" }: { chi
       }}
       className="mt-2"
     >
-      <CollapsibleTrigger className="glass-soft flex h-11 w-full items-center justify-between rounded-full px-4 text-sm font-medium hover:bg-foreground/5">
+      <CollapsibleTrigger className="flex h-[38px] w-full items-center justify-between rounded-md border border-input bg-card px-3 text-[13px] font-semibold hover:bg-muted">
         More details
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
       </CollapsibleTrigger>
@@ -135,7 +135,7 @@ export function MoneyInput({
 
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center font-mono text-muted-foreground">₹</span>
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-muted-foreground">₹</span>
       <Input
         id={id}
         inputMode="decimal"
@@ -159,7 +159,7 @@ export function MoneyInput({
           const parsed = parseMoneyInput(text);
           if (parsed) onChange(parsed);
         }}
-        className="pl-9 text-right font-mono tabular"
+        className="pl-8 text-right font-mono tabular"
         placeholder="0.00"
         data-max={max}
       />
@@ -174,7 +174,7 @@ export function FormActions({ children }: { children: ReactNode }) {
 /** Lives in the sheet footer, outside the <form>, so it targets the form by id. */
 export function SubmitButton({ children, pending, pendingLabel, form }: { children: ReactNode; pending: boolean; pendingLabel?: string; form: string }) {
   return (
-    <Button type="submit" form={form} size="lg" className="h-11 w-full sm:w-auto" disabled={pending}>
+    <Button type="submit" form={form} size="lg" className="w-full sm:w-auto" disabled={pending}>
       {pending ? (pendingLabel ?? "Saving…") : children}
     </Button>
   );

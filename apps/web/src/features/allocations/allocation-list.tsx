@@ -16,7 +16,7 @@ export function AllocationList({ allocations, perspective }: { allocations: Allo
   const { can } = useAuth();
   const [target, setTarget] = useState<AllocationRow | null>(null);
   const reverse = useAppMutation(({ id, reason }: { id: string; reason: string }) => api.post<AllocationRow>(`/api/allocations/${id}/reverse`, { reason }), {
-    invalidate: [["campaigns"], ["payments"], ["agencies"], ["summary"]],
+    invalidate: [["campaigns"], ["payments"], ["agencies"], ["dashboard"]],
     success: (row) => `${row.code} reversed`,
   });
 
@@ -24,7 +24,7 @@ export function AllocationList({ allocations, perspective }: { allocations: Allo
 
   return (
     <>
-      <ul className="glass rounded-3xl px-4 py-1">
+      <ul className="card divide-y divide-divider overflow-hidden px-5">
         {allocations.map((a) => {
           const other = perspective === "campaign"
             ? { href: `/payments/${a.paymentId}`, code: a.paymentCode, label: `Payment ${a.paymentCode}`, date: a.paymentDate }
@@ -41,7 +41,7 @@ export function AllocationList({ allocations, perspective }: { allocations: Allo
               {a.status === "reversed" ? (
                 <p className="mt-1 text-sm text-destructive">Reversed {formatDateTime(a.reversedAt)}{a.reversedByName && ` by ${a.reversedByName}`}: {a.reason}</p>
               ) : can("allocation.reverse") ? (
-                <Button variant="ghost" size="sm" className="mt-1 h-9 px-2 text-destructive hover:text-destructive" onClick={() => setTarget(a)}>
+                <Button variant="ghost" size="sm" className="mt-1 h-8 px-2 text-destructive hover:text-destructive" onClick={() => setTarget(a)}>
                   Reverse
                 </Button>
               ) : null}

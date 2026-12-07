@@ -166,17 +166,20 @@ export async function listCampaignsGroupedByAgency(query: CampaignListQuery): Pr
 }
 
 export async function getCampaign(id: string): Promise<CampaignDetail> {
-  const [r] = await baseQuery(db).where(eq(campaigns.id, id)).limit(1);
+  const [[r], allocations] = await Promise.all([baseQuery(db).where(eq(campaigns.id, id)).limit(1), listAllocationsFor({ campaignId: id })]);
   if (!r) throw notFound("Campaign");
-  return { ...toCampaignRow(r), allocations: await listAllocationsFor({ campaignId: id }) };
+  return { ...toCampaignRow(r), allocations };
 }
 
 async function assertActiveAgencyAndPage(dbx: DbOrTx, agencyId: string, pageId: string) {
   const [a] = await dbx.select({ status: agencies.status }).from(agencies).where(eq(agencies.id, agencyId)).limit(1);
   if (!a) throw badRequest("agency_not_found", "Selected agency does not exist", "agencyId");
   if (a.status !== "active") throw unprocessable("agency_inactive", "This agency is inactive. Reactivate it first.", "agencyId");
-  const [p] = await dbx.select({ status: pages.status }).from(pages).where(eq(pages.id, pageId)).limit(1);
+  const [p] = await dbx.select({ status: pages.status, agencyId: pages.agencyId }).from(pages).where(eq(pages.id, pageId)).limit(1);
   if (!p) throw badRequest("page_not_found", "Selected page does not exist", "pageId");
+  // A page belongs to one agency; a campaign can only use its own agency's pages.
+  if (p.agencyId === null) throw unprocessable("page_unassigned", "This page has no agency yet. Open the page and assign its agency first.", "pageId");
+  if (p.agencyId !== agencyId) throw unprocessable("page_agency_mismatch", "This page belongs to a different agency. Pick one of this agency's pages.", "pageId");
   if (p.status !== "active") throw unprocessable("page_inactive", "This page is inactive. Reactivate it first.", "pageId");
 }
 

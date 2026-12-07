@@ -4,7 +4,7 @@ import { asAdmin, createAgency, createCampaign, createPage, createPayment } from
 async function setup() {
   const admin = await asAdmin();
   const agency = await createAgency(admin, "Acme Media");
-  const page = await createPage(admin);
+  const page = await createPage(admin, agency.id);
   return { admin, agency, page };
 }
 
@@ -86,9 +86,10 @@ describe("payments and allocations", () => {
   });
 
   it("rejects allocation to a campaign of a different agency", async () => {
-    const { admin, agency, page } = await setup();
+    const { admin, agency } = await setup();
     const other = await createAgency(admin, "Bright Studios");
-    const c = await createCampaign(admin, { agencyId: other.id, pageId: page.id, agreedAmount: "20000" });
+    const otherPage = await createPage(admin, other.id, "@brightpage");
+    const c = await createCampaign(admin, { agencyId: other.id, pageId: otherPage.id, agreedAmount: "20000" });
     const res = await createPayment(admin, { agencyId: agency.id, amountReceived: "20000", allocations: [{ campaignId: c.id, amount: "20000" }] });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe("agency_mismatch");
@@ -142,7 +143,7 @@ describe("payments and allocations", () => {
   it("Admin with payment.create but not allocation.create can save but not allocate", async () => {
     const admin = await asAdmin(["agency.view", "agency.create", "page.view", "page.create", "campaign.view", "campaign.create", "payment.view", "payment.create"]);
     const agency = await createAgency(admin);
-    const page = await createPage(admin);
+    const page = await createPage(admin, agency.id);
     const c = await createCampaign(admin, { agencyId: agency.id, pageId: page.id, agreedAmount: "5000" });
     expect((await createPayment(admin, { agencyId: agency.id, amountReceived: "5000" })).status).toBe(201);
     expect((await createPayment(admin, { agencyId: agency.id, amountReceived: "5000", allocations: [{ campaignId: c.id, amount: "5000" }] })).status).toBe(403);

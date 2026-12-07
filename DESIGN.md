@@ -163,31 +163,31 @@ Contrast (WCAG ratios, calculated from the hex values):
 
 | Role | Font | Size / line height | Weight |
 |---|---|---|---|
-| Screen title | Inter | 20 / 28 | 600 |
-| Section heading | Inter | 16 / 24 | 600 |
-| Body, form labels | Inter | 16 / 24 | 400 (labels 500) |
-| Secondary text | Inter | 14 / 20 | 400 |
-| Amounts, IDs, UTRs, dates | IBM Plex Mono | same size as surrounding text | 500 |
-| Headline balance (one per screen at most) | IBM Plex Mono | 32 / 40 | 600 |
+| Screen title | Google Sans | 20 / 28 | 600 |
+| Section heading | Google Sans | 16 / 24 | 600 |
+| Body, form labels | Google Sans | 16 / 24 | 400 (labels 500) |
+| Secondary text | Google Sans | 14 / 20 | 400 |
+| Amounts, IDs, UTRs, dates | Google Sans (tabular figures) | same size as surrounding text | 500 |
+| Headline balance (one per screen at most) | Google Sans (tabular figures) | 32 / 40 | 600 |
 
-- Inter is a variable font (weights 100–900 with optical sizing), loaded through `next/font` so no request goes to Google at runtime.
+- Google Sans is a variable font (weights 400–700), used for all text including amounts, loaded through `next/font` so no request goes to Google at runtime.
 - Minimum text size is 14px. Inputs are 16px so iOS does not zoom on focus.
 - Amounts use tabular figures and are right-aligned in any column so digits line up.
 - Check that the chosen font files render the rupee sign (₹) before shipping; fall back to the system font for that glyph if not.
 
-### 3.5 Shape, spacing, depth (glass style, approved 04-12-2026)
+### 3.5 Shape, spacing, depth (workspace style, approved 06-12-2026)
 
-The whole app uses the sign-in page's look.
+The app follows the Taggify workspace reference (the invoice-taggify client) in everything but colour.
 
-- **Backdrop:** inside the app, a plain background (near-black `#070D10` in dark, icy blue `#EEF6F8` in light). The animated aurora, orbs and grid appear only on the sign-in page.
-- **Glass surfaces:** every card, panel, list row, sheet, dialog, menu, sidebar and the mobile bottom bar is translucent (`--glass`: white 62% in light, 6% in dark) with an 18px backdrop blur, a soft border (`--glass-border`) and a soft shadow.
-- **Corners:** cards and rows 28px, inputs and menus 18px, dialogs and sheets 24px, buttons, chips and badges fully rounded.
-- **Buttons:** default 44px, primary form actions 48px, 15px semibold. Filled buttons use `--cta` (#06707E in both themes, white text 5.8:1) with a teal glow; secondary buttons are glass.
-- **Inputs:** 48px, glass fill, 15px text, icon on the left where it helps, 4px soft teal focus ring.
-- **Headings:** page titles 25px bold with tight tracking; section titles 18px semibold.
-- **Spacing:** 16–20px inside cards, 10–16px between them, 28–32px page padding on desktop.
-- **Floating "+":** bottom-right on desktop, centre of the bottom bar on phones; opens New payment, campaign, agency, page (and user for Super Admin).
-- Contrast on glass, measured: body text 14:1, muted text 5.7:1 (light) and 7.7:1 (dark), teal text 5.6:1 and 9.0:1.
+- **Canvas and cards:** an off-white canvas (`#F3F7F8` light, `#0E1416` dark) with flat white cards: 1px border, 16px corners, a very soft shadow. No glass, blur or background animation inside the app; the animated backdrop lives on the sign-in page only.
+- **Shell:** 240px sidebar (collapses to a 72px icon rail with the « button), 44px nav rows with 10px corners, the active row tinted teal with teal text; a 70px top bar with the soft grey search field (⌘ K hint), the theme switch and the account chip (initial circle, name, role).
+- **Type scale:** display 32/38 bold (-0.03em) for page titles; section 20/28; card title 16/24 semibold; body 14/21; small 13/18; caption 12/16; table headers 11/16 uppercase (+0.04em); KPI numbers 28–32 bold. Amounts, IDs and UTRs use the same sans face with tabular figures (the `font-mono` class maps to it).
+- **Controls:** buttons 38px (44px large, 32px small), 10px corners, 13–14px semibold; solid buttons use `--cta` teal, outline buttons are white with a border. Inputs 38px, 10px corners, white fill, teal border and soft halo on focus.
+- **Status pills:** 24px, 7px corners, 12px semibold, soft tint with a dot in front.
+- **Registers:** one card per register: a tab shelf with counts on a muted band, a filter bar underneath (search, Filters, sort), then 64px rows with hairline dividers or the data grid with 11px uppercase headers.
+- **Home:** intro card with a greeting eyebrow, display heading and quick actions; "Needs your decision" tiles; four tinted metric tiles; the Finance pulse panel with the trend chart; status, agency and page panels.
+- **Floating "+":** bottom-right on desktop, centre of the bottom bar on phones.
+- **Spacing:** 24px inside cards, 24px between sections, 32px page padding on desktop.
 
 ### 3.6 Formatting
 
@@ -266,7 +266,7 @@ Used for campaigns, payments, agencies, pages and users. One row is one tap targ
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Acme Media                       ₹50,000.00  │  primary label        amount (mono)
+│ Acme Media                       ₹50,000.00  │  primary label        amount (tabular)
 │ CMP-0142 · @foodiesdaily · 12-11-2026        │  ID · page · date (secondary)
 │ [Partially Paid] [Overdue]   Due ₹20,000.00  │  status badges        outstanding
 └──────────────────────────────────────────────┘
@@ -295,7 +295,7 @@ Overdue is shown **next to** Unpaid or Partially Paid, never in place of it, and
 ### 6.4 Forms
 
 - Label above every field. Placeholders are examples only, never the label.
-- Amount fields: `inputmode="decimal"`, a fixed ₹ prefix, right-aligned mono digits, formatted on blur.
+- Amount fields: `inputmode="decimal"`, a fixed ₹ prefix, right-aligned tabular digits, formatted on blur.
 - Validate on blur and again on submit. The error message sits directly under its field, and focus moves to the first invalid field.
 - The primary button is pinned to the bottom of the sheet above the keyboard, full width on mobile. It shows a spinner and is disabled while saving.
 - Closing a sheet with unsaved changes asks for confirmation.
@@ -404,7 +404,7 @@ A read-only register: actor, action, record ID, time. Tapping a row shows before
 ## 10. Motion
 
 - Sign-in backdrop drifts slowly (20–40s loops); the app itself has no background animation. Pages fade and rise in (260ms); list rows stagger in; dashboard panels pop in.
-- Buttons shrink slightly on press; cards and pills lift on hover; the floating "+" spins into an × and its options pop out one by one.
+- Buttons press to 98%; tiles and rows change border or background on hover; the floating "+" spins into an × and its options pop out one by one.
 - Sheets and dialogs slide and fade in 200ms.
 - Everything stops under `prefers-reduced-motion`, charts included.
 

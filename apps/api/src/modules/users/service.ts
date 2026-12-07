@@ -13,7 +13,7 @@ import {
   type UserListQuery,
   type UserSummary,
 } from "@taggify/shared";
-import { db } from "../../db/client.js";
+import { db, type DbOrTx } from "../../db/client.js";
 import { userPermissions, users } from "../../db/schema.js";
 import { diff, writeAudit, type Actor } from "../../lib/audit.js";
 import { badRequest, conflict, notFound } from "../../lib/errors.js";
@@ -36,8 +36,8 @@ export function toUserSummary(u: UserRecord): UserSummary {
   };
 }
 
-async function getPermissionKeys(userId: string): Promise<PermissionKey[]> {
-  const rows = await db
+async function getPermissionKeys(userId: string, dbx: DbOrTx = db): Promise<PermissionKey[]> {
+  const rows = await dbx
     .select({ key: userPermissions.permissionKey })
     .from(userPermissions)
     .where(eq(userPermissions.userId, userId));
@@ -69,9 +69,12 @@ export async function listUsers(query: UserListQuery): Promise<Paginated<UserSum
 }
 
 export async function getUser(id: string): Promise<UserDetail> {
-  const [u] = await db.select().from(users).where(and(eq(users.id, id), isNull(users.deletedAt))).limit(1);
+  const [[u], permissions] = await Promise.all([
+    db.select().from(users).where(and(eq(users.id, id), isNull(users.deletedAt))).limit(1),
+    getPermissionKeys(id),
+  ]);
   if (!u) throw notFound("User");
-  return { ...toUserSummary(u), permissions: await getPermissionKeys(u.id) };
+  return { ...toUserSummary(u), permissions };
 }
 
 async function assertEmailFree(email: string, exceptId?: string) {
@@ -135,17 +138,25 @@ export async function updateUser(actor: Actor, id: string, input: UpdateUserInpu
   if (input.name !== undefined) patch.name = input.name;
   if (input.email !== undefined) patch.email = input.email;
   if (input.password !== undefined) patch.passwordHash = await hash(input.password);
+  const roleChanged = input.role !== undefined && input.role !== before.role;
+  if (roleChanged) {
+    if (actor && actor.id === id) throw badRequest("self_role", "You cannot change your own role", "role");
+    if (before.role === "super_admin") await assertAnotherActiveSuperAdmin(id);
+    patch.role = input.role;
+  }
 
   return db.transaction(async (tx) => {
     const [after] = await tx.update(users).set(patch).where(eq(users.id, id)).returning();
     if (!after) throw notFound("User");
+    // A Super Admin holds everything implicitly, so stored grants are dropped on promotion.
+    if (roleChanged && after.role === "super_admin") await tx.delete(userPermissions).where(eq(userPermissions.userId, id));
     const changes = diff(
-      { name: before.name, email: before.email, passwordChanged: false },
-      { name: after.name, email: after.email, passwordChanged: input.password !== undefined },
+      { name: before.name, email: before.email, role: before.role, passwordChanged: false },
+      { name: after.name, email: after.email, role: after.role, passwordChanged: input.password !== undefined },
     );
     await writeAudit(tx, actor, { entity: "user", recordId: id, action: "update", ...changes, ip });
     if (input.password !== undefined) await revokeUserSessions(id);
-    return { ...toUserSummary(after), permissions: await getPermissionKeys(id) };
+    return { ...toUserSummary(after), permissions: await getPermissionKeys(id, tx) };
   });
 }
 
@@ -179,7 +190,7 @@ export async function setUserStatus(
       ip,
     });
     if (input.status !== "active") await revokeUserSessions(id);
-    return { ...toUserSummary(after), permissions: await getPermissionKeys(id) };
+    return { ...toUserSummary(after), permissions: await getPermissionKeys(id, tx) };
   });
 }
 
@@ -221,7 +232,7 @@ export async function setPermissions(
   const next = [...new Set(input.permissions)].sort();
 
   return db.transaction(async (tx) => {
-    const before = (await getPermissionKeys(id)).sort();
+    const before = (await getPermissionKeys(id, tx)).sort();
     await tx.delete(userPermissions).where(eq(userPermissions.userId, id));
     if (next.length) {
       await tx

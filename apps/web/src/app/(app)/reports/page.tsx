@@ -13,14 +13,14 @@ export default function ReportsPage() {
   if (!can("report.view")) return <DeniedState />;
   return (
     <>
-      <PageHeader title="Reports" />
-      <ul className="glass rounded-3xl px-4 py-1">
+      <PageHeader title="Reports" description="Filtered views of campaigns and payments, exportable to Excel, PDF and CSV." />
+      <ul className="card divide-y divide-divider overflow-hidden">
         {REPORT_TYPES.map((t) => (
-          <li key={t} className="border-b border-border">
-            <Link href={`/reports/${t}`} className="flex min-h-16 items-center gap-3 py-3 hover:bg-muted/60">
+          <li key={t}>
+            <Link href={`/reports/${t}`} className="flex min-h-16 items-center gap-3 px-5 py-4 hover:bg-accent">
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">{REPORT_META[t].title}</span>
-                <span className="block text-sm text-muted-foreground">{REPORT_META[t].description}</span>
+                <span className="block text-body-strong">{REPORT_META[t].title}</span>
+                <span className="block text-small text-muted-foreground">{REPORT_META[t].description}</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>

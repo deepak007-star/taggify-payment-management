@@ -4,7 +4,8 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { MoreHorizontal } from "lucide-react";
+import { KeyRound, MoreHorizontal, Pencil, ShieldCheck } from "lucide-react";
+import { ChangeRoleDialog, ResetPasswordDialog } from "@/features/users/access-controls";
 import { formatDateTime, PERMISSION_AREAS, PERMISSION_PRESETS, type PermissionKey, type UserDetail, type UserStatus } from "@taggify/shared";
 import { ConfirmReasonDialog } from "@/components/app/confirm-reason-dialog";
 import { Facts, PageHeader, Section } from "@/components/app/page-header";
@@ -29,6 +30,8 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
   const { isSuperAdmin, me } = useAuth();
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [roleOpen, setRoleOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ action: "suspended" | "deactivated" | "delete" } | null>(null);
 
   const user = useQuery({ queryKey: ["users", id], queryFn: () => api.get<UserDetail>(`/api/users/${id}`), enabled: isSuperAdmin });
@@ -53,24 +56,77 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
       <PageHeader
         eyebrow={<Link href="/users" className="hover:underline">Users</Link>}
         title={<span className="flex items-center gap-2">{u.name} <UserStatusBadge status={u.status} /></span>}
+        description={u.email}
         actions={
+          <>
+          <Button variant="outline" onClick={() => setEditOpen(true)}>
+            <Pencil aria-hidden />
+            Edit profile
+          </Button>
+          <Button onClick={() => setPasswordOpen(true)}>
+            <KeyRound aria-hidden />
+            Reset password
+          </Button>
+          {!isSelf && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="outline" size="icon-lg" className="size-10" aria-label="More actions"><MoreHorizontal className="size-5" /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="h-10" onSelect={() => setEditOpen(true)}>Edit profile / password</DropdownMenuItem>
-              {!isSelf && u.status !== "active" && <DropdownMenuItem className="h-10" onSelect={() => setStatus.mutate({ status: "active" })}>Activate</DropdownMenuItem>}
-              {!isSelf && u.status === "active" && <DropdownMenuItem className="h-10" onSelect={() => setConfirm({ action: "suspended" })}>Suspend…</DropdownMenuItem>}
-              {!isSelf && u.status !== "deactivated" && <DropdownMenuItem className="h-10" onSelect={() => setConfirm({ action: "deactivated" })}>Deactivate…</DropdownMenuItem>}
-              {!isSelf && <DropdownMenuItem className="h-10 text-destructive" onSelect={() => setConfirm({ action: "delete" })}>Delete user…</DropdownMenuItem>}
+              {!isSelf && u.status !== "active" && <DropdownMenuItem onSelect={() => setStatus.mutate({ status: "active" })}>Activate</DropdownMenuItem>}
+              {!isSelf && u.status === "active" && <DropdownMenuItem onSelect={() => setConfirm({ action: "suspended" })}>Suspend…</DropdownMenuItem>}
+              {!isSelf && u.status !== "deactivated" && <DropdownMenuItem onSelect={() => setConfirm({ action: "deactivated" })}>Deactivate…</DropdownMenuItem>}
+              <DropdownMenuItem className="text-destructive" onSelect={() => setConfirm({ action: "delete" })}>Delete user…</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
+          </>
         }
       />
 
-      <Section title="Account" className="mt-0">
+      <Section title="Access">
+        <div className="card divide-y divide-divider px-5 md:px-6">
+          <AccessRow
+            label="Role"
+            value={u.role === "super_admin" ? "Super Admin" : "Admin"}
+            help={u.role === "super_admin" ? "Manages users and access; holds every permission." : "Runs day-to-day work within the permissions below."}
+            action={
+              isSelf ? <span className="text-small text-muted-foreground">You cannot change your own role</span> : (
+                <Button variant="outline" onClick={() => setRoleOpen(true)}>
+                  <ShieldCheck aria-hidden />
+                  {u.role === "admin" ? "Make Super Admin" : "Make Admin"}
+                </Button>
+              )
+            }
+          />
+          <AccessRow
+            label="Sign-in"
+            value={<UserStatusBadge status={u.status} />}
+            help={u.status === "active" ? "Can sign in." : u.status === "suspended" ? "Blocked from signing in until reactivated." : "Account switched off."}
+            action={
+              isSelf ? <span className="text-small text-muted-foreground">This is your account</span> : u.status === "active" ? (
+                <Button variant="outline" onClick={() => setConfirm({ action: "suspended" })}>Suspend</Button>
+              ) : (
+                <Button variant="outline" onClick={() => setStatus.mutate({ status: "active" })} disabled={setStatus.isPending}>Activate</Button>
+              )
+            }
+          />
+          <AccessRow
+            label="Password"
+            value="••••••••••"
+            help="Passwords are stored encrypted and cannot be viewed, only replaced."
+            action={
+              <Button variant="outline" onClick={() => setPasswordOpen(true)}>
+                <KeyRound aria-hidden />
+                Reset password
+              </Button>
+            }
+          />
+        </div>
+      </Section>
+
+      <Section title="Account">
         <Facts items={[
-          { label: "Email", value: u.email },
-          { label: "Role", value: u.role === "super_admin" ? "Super Admin" : "Admin" },
+          { label: "Name", value: u.name },
+          { label: "Email (login)", value: u.email },
           { label: "Last sign-in", value: formatDateTime(u.lastLoginAt), mono: true },
           { label: "Created", value: formatDateTime(u.createdAt), mono: true },
         ]} />
@@ -79,10 +135,12 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
       {u.role === "admin" ? (
         <PermissionEditor key={u.permissions.join(",")} user={u} />
       ) : (
-        <Section title="Permissions"><p className="text-sm text-muted-foreground">Super Admins hold every permission. To limit someone, make them an Admin instead.</p></Section>
+        <Section title="Permissions"><p className="text-small text-muted-foreground">Super Admins hold every permission. To limit someone, make them an Admin instead.</p></Section>
       )}
 
       <EditUserSheet open={editOpen} onOpenChange={setEditOpen} user={u} />
+      <ResetPasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} user={u} />
+      <ChangeRoleDialog open={roleOpen} onOpenChange={setRoleOpen} user={u} />
       <ConfirmReasonDialog
         open={!!confirm}
         onOpenChange={(v) => !v && setConfirm(null)}
@@ -100,6 +158,19 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
   );
 }
 
+function AccessRow({ label, value, help, action }: { label: string; value: React.ReactNode; help: string; action: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="text-small text-muted-foreground">{label}</p>
+        <p className="mt-0.5 text-body-strong">{value}</p>
+        <p className="mt-0.5 text-small text-muted-foreground">{help}</p>
+      </div>
+      <div className="shrink-0">{action}</div>
+    </div>
+  );
+}
+
 /** DESIGN.md §7.5: one row per permission area with switches, presets set them in one tap. */
 function PermissionEditor({ user }: { user: UserDetail }) {
   // Keyed by the saved permissions, so a fresh save remounts with the new baseline.
@@ -114,18 +185,18 @@ function PermissionEditor({ user }: { user: UserDetail }) {
   const toggle = (key: PermissionKey, on: boolean) => setSelected((prev) => { const next = new Set(prev); if (on) next.add(key); else next.delete(key); return next; });
 
   return (
-    <Section title="Permissions" aside={<span className="text-xs text-muted-foreground">Enforced by the server on every request</span>}>
+    <Section title="Permissions" aside={<span className="text-caption font-normal text-muted-foreground">Enforced by the server on every request</span>}>
       <div className="mb-3 flex flex-wrap gap-2">
         {PERMISSION_PRESETS.map((p) => (
-          <Button key={p.key} type="button" variant="outline" size="lg" className="h-10" onClick={() => setSelected(new Set(p.permissions))} title={p.description}>
+          <Button key={p.key} type="button" variant="outline" size="default" onClick={() => setSelected(new Set(p.permissions))} title={p.description}>
             {p.label}
           </Button>
         ))}
-        <Button type="button" variant="ghost" size="lg" className="h-10" onClick={() => setSelected(new Set())}>Clear all</Button>
+        <Button type="button" variant="ghost" size="default" onClick={() => setSelected(new Set())}>Clear all</Button>
       </div>
-      <ul className="glass rounded-3xl px-4 py-1">
+      <ul className="card divide-y divide-divider overflow-hidden px-5">
         {PERMISSION_AREAS.filter((a) => !a.superAdminOnly).map((area) => (
-          <li key={area.key} className="border-b border-glass-border py-3 last:border-0">
+          <li key={area.key} className="py-3">
             <p className="font-medium">{area.label}</p>
             <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
               {area.permissions.map((p) => (
@@ -160,14 +231,11 @@ function EditUserSheet({ open, onOpenChange, user }: { open: boolean; onOpenChan
   const { errors, isDirty } = form.formState;
   return (
     <FormSheet open={open} onOpenChange={close} title={`Edit ${user.name}`} dirty={isDirty}
-      footer={<FormActions><SubmitButton form="edit-user-form" pending={save.isPending}>Save changes</SubmitButton><Button type="button" variant="outline" size="lg" className="h-11 sm:w-auto" onClick={() => close(false)}>Cancel</Button></FormActions>}>
+      footer={<FormActions><SubmitButton form="edit-user-form" pending={save.isPending}>Save changes</SubmitButton><Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => close(false)}>Cancel</Button></FormActions>}>
       <form id="edit-user-form" noValidate className="space-y-4" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
-        <Field label="Name" htmlFor="eu-name" required error={errors.name?.message}><Input id="eu-name" className="h-11" {...form.register("name")} /></Field>
-        <Field label="Email (login)" htmlFor="eu-email" required error={errors.email?.message}><Input id="eu-email" type="email" className="h-11" {...form.register("email")} /></Field>
-        <Field label="New password" htmlFor="eu-password" error={errors.password?.message} hint="Leave empty to keep the current password. Setting one signs the user out everywhere.">
-          <Input id="eu-password" type="text" autoComplete="new-password" className="h-11 font-mono" {...form.register("password", { setValueAs: (v: string) => (v === "" ? undefined : v) })} />
-        </Field>
-        {banner && <p role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{banner}</p>}
+        <Field label="Name" htmlFor="eu-name" required error={errors.name?.message}><Input id="eu-name" {...form.register("name")} /></Field>
+        <Field label="Email (login)" htmlFor="eu-email" required error={errors.email?.message}><Input id="eu-email" type="email" {...form.register("email")} /></Field>
+        {banner && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-subtle px-3 py-2.5 text-small text-destructive">{banner}</p>}
         <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
       </form>
     </FormSheet>

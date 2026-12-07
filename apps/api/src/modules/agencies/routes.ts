@@ -3,6 +3,7 @@ import { z } from "zod";
 import { agencyInputSchema, agencyListQuerySchema, agencyUpdateSchema, mergeAgencySchema, uuidSchema } from "@taggify/shared";
 import { actorOf, clientIp, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { forbidden } from "../../lib/errors.js";
 import { handler } from "../../lib/http.js";
 import { createAgency, getAgency, listAgencies, mergeAgency, searchAgencyOptions, updateAgency } from "./service.js";
 
@@ -37,6 +38,9 @@ agenciesRouter.post(
   requirePermission("agency.create"),
   validate("body", agencyInputSchema),
   handler(async (req, res) => {
+    if (res.locals.body.pages?.length && !res.locals.auth!.can("page.create")) {
+      throw forbidden("You do not have permission to do this (page.create)");
+    }
     res.status(201).json(await createAgency(actorOf(res), res.locals.body, clientIp(req)));
   }),
 );

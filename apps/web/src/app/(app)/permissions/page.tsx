@@ -25,14 +25,14 @@ export default function PermissionsPage() {
 
   return (
     <>
-      <PageHeader title="Access & Permissions" />
-      <p className="mb-3 text-sm text-muted-foreground">Super Admins hold every permission. Tap an Admin to change theirs.</p>
+      <PageHeader title="Access & Permissions" description="Every Admin against every permission area. Super Admins hold everything." />
+      <p className="text-small text-muted-foreground">Super Admins hold every permission. Tap an Admin to change theirs.</p>
       {admins.isPending ? <ListSkeleton /> : admins.isError ? <ErrorState error={admins.error} onRetry={() => admins.refetch()} /> : admins.data.length === 0 ? (
         <EmptyState message="No Admin users yet." />
       ) : (
-        <div className="glass overflow-x-auto rounded-3xl">
+        <div className="card overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-brand/10 text-left">
+            <thead className="bg-muted/60 text-left text-th uppercase text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">Admin</th>
                 {areas.map((a) => <th key={a.key} scope="col" className="px-2 py-2 text-center font-medium">{a.label}</th>)}

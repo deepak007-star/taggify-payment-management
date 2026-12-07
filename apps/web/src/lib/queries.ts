@@ -4,7 +4,11 @@ import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-quer
 import { toast } from "sonner";
 import { errorMessage } from "./api";
 
-/** Mutation with the standard toast + cache invalidation behaviour. */
+/**
+ * Mutation with the standard toast + cache invalidation behaviour. The toast and onSuccess
+ * (which usually closes the form) run straight away; lists refresh in the background, so a
+ * save never waits for refetches.
+ */
 export function useAppMutation<TInput, TOutput>(
   fn: (input: TInput) => Promise<TOutput>,
   options: {
@@ -18,8 +22,8 @@ export function useAppMutation<TInput, TOutput>(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: async (out) => {
-      await Promise.all(options.invalidate.map((key) => queryClient.invalidateQueries({ queryKey: key })));
+    onSuccess: (out) => {
+      for (const key of options.invalidate) void queryClient.invalidateQueries({ queryKey: key });
       const msg = options.success?.(out);
       if (msg) toast.success(msg);
       options.onSuccess?.(out);

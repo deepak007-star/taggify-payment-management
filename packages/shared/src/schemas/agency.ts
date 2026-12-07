@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { RECORD_STATUSES } from "../statuses";
 import { listQuerySchema, optionalText, requiredText } from "./common";
+import { MAX_PAGES_PER_BATCH, pageBatchItemSchema } from "./page";
 
 export const agencyInputSchema = z.object({
   name: requiredText(200, "Enter the agency name"),
@@ -16,10 +17,12 @@ export const agencyInputSchema = z.object({
   notes: optionalText(2000),
   /** Set to true to save even though a similarly named agency exists. */
   confirmDuplicate: z.boolean().optional(),
+  /** Pages to create together with a new agency (needs page.create). Not used on update. */
+  pages: z.array(pageBatchItemSchema).max(MAX_PAGES_PER_BATCH).optional(),
 });
 export type AgencyInput = z.infer<typeof agencyInputSchema>;
 
-export const agencyUpdateSchema = agencyInputSchema.partial().extend({
+export const agencyUpdateSchema = agencyInputSchema.omit({ pages: true }).partial().extend({
   status: z.enum(RECORD_STATUSES).optional(),
 });
 export type AgencyUpdateInput = z.infer<typeof agencyUpdateSchema>;

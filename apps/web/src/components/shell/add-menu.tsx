@@ -46,7 +46,7 @@ export function AddMenu({ variant }: { variant: "sidebar" | "bottom" }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align={variant === "sidebar" ? "start" : "center"} side={variant === "sidebar" ? "bottom" : "top"} className="min-w-48">
         {entries.map((e) => (
-          <DropdownMenuItem key={e.href} onSelect={() => router.push(e.href)} className="h-10 rounded-lg">
+          <DropdownMenuItem key={e.href} onSelect={() => router.push(e.href)} className="h-10">
             <e.icon className="size-4" aria-hidden />
             {e.label}
           </DropdownMenuItem>

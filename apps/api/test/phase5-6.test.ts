@@ -12,10 +12,11 @@ import { asAdmin, asSuper, createAgency, createCampaign, createPage, createPayme
 async function seedBusiness(admin: Awaited<ReturnType<typeof asAdmin>>) {
   const acme = await createAgency(admin, "Acme Media");
   const bright = await createAgency(admin, "Bright Studios");
-  const page = await createPage(admin, "@foodiesdaily");
+  const page = await createPage(admin, acme.id, "@foodiesdaily");
+  const brightPage = await createPage(admin, bright.id, "@brightpage");
   const c1 = await createCampaign(admin, { agencyId: acme.id, pageId: page.id, agreedAmount: "50000", campaignDate: "2026-11-10", dueDate: "2026-11-30" });
   const c2 = await createCampaign(admin, { agencyId: acme.id, pageId: page.id, agreedAmount: "20000", campaignDate: "2026-12-02" });
-  const c3 = await createCampaign(admin, { agencyId: bright.id, pageId: page.id, agreedAmount: "10000", campaignDate: "2026-12-03" });
+  const c3 = await createCampaign(admin, { agencyId: bright.id, pageId: brightPage.id, agreedAmount: "10000", campaignDate: "2026-12-03" });
   const pay = await createPayment(admin, { agencyId: acme.id, amountReceived: "60000", paymentDate: "2026-12-01", utr: "UTR-1", allocations: [{ campaignId: c1.id, amount: "50000" }] });
   expect(pay.status).toBe(201);
   return { acme, bright, page, c1, c2, c3, pay: pay.body as { id: string; code: string } };
@@ -50,10 +51,11 @@ describe("dashboard with filters", () => {
     expect(byMonth["2026-11"].received).toBe("0.00");
     expect(byMonth["2026-12"].booked).toBe("30000.00");
     expect(byMonth["2026-12"].received).toBe("60000.00");
-    // Page breakdown: one page carrying all 80k with 30k outstanding.
-    expect(all.body.pageBreakdown).toHaveLength(1);
-    expect(all.body.pageBreakdown[0].totalCampaignValue).toBe("80000.00");
-    expect(all.body.pageBreakdown[0].totalOutstanding).toBe("30000.00");
+    // Page breakdown: Acme's page carries 70k (20k outstanding), Bright's 10k (all outstanding).
+    expect(all.body.pageBreakdown).toHaveLength(2);
+    expect(all.body.pageBreakdown[0].totalCampaignValue).toBe("70000.00");
+    expect(all.body.pageBreakdown[0].totalOutstanding).toBe("20000.00");
+    expect(all.body.pageBreakdown[1].totalCampaignValue).toBe("10000.00");
 
     // Filter by agency
     const bright = await admin.get(`/api/summary/dashboard?preset=all&agencyId=${all.body.topAgenciesByValue.find((a: { agencyName: string }) => a.agencyName === "Bright Studios").agencyId}`);
@@ -187,8 +189,8 @@ describe("agency merge", () => {
     const s = await seedBusiness(admin);
     const dup = await admin.post("/api/agencies").send({ name: "ACME Media Pvt Ltd", confirmDuplicate: true });
     expect(dup.status).toBe(201);
-    const page = s.page;
-    const dupCampaign = await createCampaign(admin, { agencyId: dup.body.id, pageId: page.id, agreedAmount: "5000" });
+    const dupPage = await createPage(admin, dup.body.id, "@duppage");
+    const dupCampaign = await createCampaign(admin, { agencyId: dup.body.id, pageId: dupPage.id, agreedAmount: "5000" });
 
     expect((await admin.post(`/api/agencies/${dup.body.id}/merge`).send({ targetAgencyId: dup.body.id, reason: "x" })).status).toBe(422);
     const merged = await admin.post(`/api/agencies/${dup.body.id}/merge`).send({ targetAgencyId: s.acme.id, reason: "Same client entered twice" });
@@ -199,6 +201,8 @@ describe("agency merge", () => {
     const moved = await admin.get(`/api/campaigns/${dupCampaign.id}`);
     expect(moved.body.agencyId).toBe(s.acme.id);
     expect(moved.body.code).toBe(dupCampaign.code);
+    // The duplicate's pages move with it, so the campaign's page still belongs to its agency.
+    expect((await admin.get(`/api/pages/${dupPage.id}`)).body.agencyId).toBe(s.acme.id);
     const acme = await admin.get(`/api/agencies/${s.acme.id}`);
     expect(acme.body.totals.campaignCount).toBe(3);
 

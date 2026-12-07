@@ -65,14 +65,26 @@ export async function demo(force = false) {
 
   const agencyRows = [];
   for (const a of AGENCIES) agencyRows.push(await createAgency(actor, { ...a, email: `${a.contactPerson.split(" ")[0]!.toLowerCase()}@${a.name.split(" ")[0]!.toLowerCase()}.example`, confirmDuplicate: true }, null));
-  const pageRows = [];
-  for (const p of PAGES) pageRows.push(await createPage(actor, p, null));
+  // Every agency owns its own pages (two or three each); names stay unique per agency.
+  const pagesByAgency = new Map<string, { id: string }[]>();
+  let pageCount = 0;
+  for (const [i, agency] of agencyRows.entries()) {
+    const own = [];
+    const n = 2 + (i % 2);
+    for (let k = 0; k < n; k++) {
+      const base = PAGES[(i * 2 + k) % PAGES.length]!;
+      const suffix = agency.name.split(" ")[0]!.toLowerCase();
+      own.push(await createPage(actor, { agencyId: agency.id, name: base.name.startsWith("@") ? `${base.name}.${suffix}` : `${base.name} (${agency.name.split(" ")[0]})`, platform: base.platform, handle: undefined, notes: undefined }, null));
+      pageCount++;
+    }
+    pagesByAgency.set(agency.id, own);
+  }
 
   // Campaigns: ~60 spread over the last 270 days; amounts 15k–3L; most have due dates 30 days after the campaign date.
   const campaignRows: { id: string; agencyId: string; campaignDate: string; amount: number }[] = [];
   for (let i = 0; i < 60; i++) {
     const agency = pick(agencyRows);
-    const page = pick(pageRows);
+    const page = pick(pagesByAgency.get(agency.id)!);
     const daysAgo = Math.floor(rand() * 270);
     const campaignDate = addDays(today, -daysAgo);
     const amount = Math.round((15000 + rand() * 285000) / 500) * 500;
@@ -135,7 +147,7 @@ export async function demo(force = false) {
       paymentCount++;
     }
   }
-  console.log(`Demo data created: ${agencyRows.length} agencies, ${pageRows.length} pages, ${campaignRows.length} campaigns, ${paymentCount} payments.`);
+  console.log(`Demo data created: ${agencyRows.length} agencies, ${pageCount} pages, ${campaignRows.length} campaigns, ${paymentCount} payments.`);
 }
 
 export async function wipe() {

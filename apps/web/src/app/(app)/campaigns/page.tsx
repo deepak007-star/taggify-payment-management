@@ -3,11 +3,12 @@
 import { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { formatDate, formatINR, PAYMENT_STATUS_LABELS, PAYMENT_STATUSES, type AgencyGroup, type CampaignRow, type Paginated } from "@taggify/shared";
+import { formatDate, formatINR, PAYMENT_STATUS_LABELS, PAYMENT_STATUSES, type AgencyGroup, type CampaignRow, type Dashboard, type Paginated } from "@taggify/shared";
 import { Amount } from "@/components/app/amount";
 import { ListRow, ListRows } from "@/components/app/list-row";
 import { PageHeader } from "@/components/app/page-header";
 import { DateRangeFilter, FilterSelect, Pagination, RegisterToolbar } from "@/components/app/register-toolbar";
+import { StatusTabs } from "@/components/app/tabs";
 import { OverdueBadge, PaymentStatusBadge } from "@/components/app/status-badge";
 import { DeniedState, EmptyState, ErrorState, ListSkeleton } from "@/components/app/states";
 import { RegisterGrid, type GridColDef } from "@/components/data/register-grid";
@@ -65,7 +66,9 @@ function CampaignsRegister() {
   const { can } = useAuth();
   const { get, set } = useListParams();
   const isDesktop = useIsDesktop();
-  const [formOpen, setFormOpen] = useState(() => get("new") === "1");
+  const [localOpen, setFormOpen] = useState(false);
+  // Opened by the button here, or by "+ New" from anywhere (?new=1), including on this screen.
+  const formOpen = localOpen || get("new") === "1";
 
   const q = get("q");
   const agencyId = get("agencyId");
@@ -95,6 +98,21 @@ function CampaignsRegister() {
     placeholderData: (prev) => prev,
   });
   const list = groupByAgency ? grouped : paged;
+  // Counts for the tab shelf: all active campaigns in the same agency/page scope, any date.
+  const counts = useQuery({
+    queryKey: ["dashboard", { preset: "all", agencyId, pageId }],
+    queryFn: () => api.get<Dashboard>("/api/summary/dashboard", { preset: "all", agencyId, pageId }),
+    enabled: can("campaign.view"),
+    staleTime: 30_000,
+  });
+  const tab = overdue ? "overdue" : (paymentStatus ?? "all");
+  const tabs = [
+    { value: "all", label: "All", count: counts.data?.totals.campaignCount },
+    { value: "unpaid", label: "Unpaid", count: counts.data?.totals.unpaidCount },
+    { value: "partially_paid", label: "Partially Paid", count: counts.data?.totals.partiallyPaidCount },
+    { value: "paid", label: "Paid", count: counts.data?.totals.paidCount },
+    { value: "overdue", label: "Overdue", count: counts.data?.totals.overdueCount },
+  ];
 
   if (!can("campaign.view")) return <DeniedState />;
 
@@ -113,7 +131,17 @@ function CampaignsRegister() {
 
   return (
     <>
-      <PageHeader title="Campaigns" actions={can("campaign.create") && <Button size="lg" className="h-10" onClick={() => setFormOpen(true)}><Plus className="size-4" aria-hidden />New campaign</Button>} />
+      <PageHeader title="Campaigns" description="Every campaign booked, what has been received against it and what is still due." actions={can("campaign.create") && <Button onClick={() => setFormOpen(true)}><Plus className="size-4" aria-hidden />New campaign</Button>} />
+      <div className="card overflow-hidden">
+      <div className="overflow-x-auto bg-muted/30 px-5 pt-2 md:px-6">
+        <StatusTabs
+          value={tab}
+          onChange={(v) => set({ paymentStatus: v === "all" || v === "overdue" ? undefined : v, overdue: v === "overdue" ? "true" : undefined })}
+          tabs={tabs}
+          className="border-b-0"
+        />
+      </div>
+      <div className="border-t border-divider px-5 py-4 md:px-6">
       <RegisterToolbar
         search={q}
         onSearch={(v) => set({ q: v })}
@@ -123,7 +151,7 @@ function CampaignsRegister() {
         filters={
           <>
             <FilterSelect id="f-status" label="Payment status" value={paymentStatus} onChange={(v) => set({ paymentStatus: v })} options={PAYMENT_STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABELS[s] }))} />
-            <div className="glass-soft flex items-center justify-between rounded-2xl px-4 py-2.5">
+            <div className="flex min-h-[38px] items-center justify-between rounded-md border border-input bg-card px-3">
               <Label htmlFor="f-overdue">Overdue only</Label>
               <Switch id="f-overdue" checked={overdue} onCheckedChange={(v) => set({ overdue: v ? "true" : undefined })} />
             </div>
@@ -139,50 +167,57 @@ function CampaignsRegister() {
           </div>
         }
       />
-      <div className="mb-3 flex items-center gap-2 sm:hidden">
+      <div className="mt-3 flex items-center gap-2 sm:hidden">
         <Switch id="group-agency-m" checked={groupByAgency} onCheckedChange={(v) => set({ group: v ? "agency" : undefined })} />
         <Label htmlFor="group-agency-m">Group by agency</Label>
       </div>
+      </div>
+      <div className="border-t border-divider">
 
       {list.isPending ? (
-        <ListSkeleton />
+        <ListSkeleton flat />
       ) : list.isError ? (
-        <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        <div className="p-5"><ErrorState error={list.error} onRetry={() => list.refetch()} /></div>
       ) : isEmpty ? (
-        <EmptyState message={chips.length || q ? "No campaigns match these filters." : "No campaigns yet."} action={can("campaign.create") && !q && !chips.length && <Button size="lg" className="h-10" onClick={() => setFormOpen(true)}>New campaign</Button>} />
+        <EmptyState flat message={chips.length || q ? "No campaigns match these filters." : "No campaigns yet."} action={can("campaign.create") && !q && !chips.length && <Button onClick={() => setFormOpen(true)}>New campaign</Button>} />
       ) : groups ? (
-        <div className="space-y-6">
+        <div className="divide-y divide-divider">
           {groups.map((g) => (
             <section key={g.agencyId}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-md bg-panel px-3 py-2">
-                <h2 className="font-semibold">{g.agencyName}</h2>
-                <p className="text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 bg-muted/60 px-5 py-3 md:px-6">
+                <h2 className="text-card-title">{g.agencyName}</h2>
+                <p className="text-small text-muted-foreground">
                   {g.campaignCount} campaign{g.campaignCount === 1 ? "" : "s"} · value <Amount value={g.totalCampaignValue} /> · allocated <Amount value={g.totalAllocated} /> · outstanding{" "}
                   <Amount value={g.totalOutstanding} className="text-foreground" />
                 </p>
               </div>
-              <CampaignRows items={g.campaigns} />
+              <CampaignRows items={g.campaigns} flat />
             </section>
           ))}
         </div>
       ) : isDesktop && rows ? (
-        <RegisterGrid rows={rows.items} columns={columns} loading={list.isFetching} page={page} pageSize={pageSize} total={rows.total} sort={sort} dir={dir}
+        <RegisterGrid flat rows={rows.items} columns={columns} loading={list.isFetching} page={page} pageSize={pageSize} total={rows.total} sort={sort} dir={dir}
           onPageChange={(p, ps) => set({ page: p, pageSize: ps }, { resetPage: false })} onSortChange={(s, d) => set({ sort: s, dir: d })} rowHref={(r) => `/campaigns/${r.id}`} />
       ) : rows ? (
         <>
-          <CampaignRows items={rows.items} />
-          <Pagination page={page} pageSize={pageSize} total={rows.total} onPage={(p) => set({ page: p }, { resetPage: false })} />
+          <CampaignRows items={rows.items} flat />
+          <div className="border-t border-divider px-5 py-3 md:px-6">
+            <Pagination page={page} pageSize={pageSize} total={rows.total} onPage={(p) => set({ page: p }, { resetPage: false })} />
+          </div>
         </>
       ) : null}
+
+      </div>
+      </div>
 
       <CampaignFormSheet open={formOpen} defaults={{ agencyId, pageId }} onOpenChange={(v) => { setFormOpen(v); if (!v && get("new")) set({ new: undefined }, { resetPage: false }); }} />
     </>
   );
 }
 
-export function CampaignRows({ items }: { items: CampaignRow[] }) {
+export function CampaignRows({ items, flat }: { items: CampaignRow[]; flat?: boolean }) {
   return (
-    <ListRows>
+    <ListRows className={flat ? "rounded-none border-0 shadow-none" : undefined}>
       {items.map((c) => (
         <ListRow
           key={c.id}
@@ -195,7 +230,7 @@ export function CampaignRows({ items }: { items: CampaignRow[] }) {
               <span className="flex gap-1.5">
                 <PaymentStatusBadge status={c.paymentStatus} />
                 {c.isOverdue && <OverdueBadge />}
-                {c.status === "cancelled" && <span className="text-xs text-muted-foreground">Cancelled</span>}
+                {c.status === "cancelled" && <span className="text-caption font-normal text-muted-foreground">Cancelled</span>}
               </span>
               <span>Due <Amount value={c.outstandingAmount} /></span>
             </>

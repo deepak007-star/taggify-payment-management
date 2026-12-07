@@ -39,7 +39,9 @@ function UsersRegister() {
   const { isSuperAdmin } = useAuth();
   const { get, set } = useListParams();
   const isDesktop = useIsDesktop();
-  const [formOpen, setFormOpen] = useState(() => get("new") === "1");
+  const [localOpen, setFormOpen] = useState(false);
+  // Opened by the button here, or by "+ New" from anywhere (?new=1), including on this screen.
+  const formOpen = localOpen || get("new") === "1";
 
   const q = get("q");
   const status = get("status");
@@ -65,7 +67,7 @@ function UsersRegister() {
 
   return (
     <>
-      <PageHeader title="Users" actions={<Button size="lg" className="h-10" onClick={() => setFormOpen(true)}><Plus className="size-4" aria-hidden />New user</Button>} />
+      <PageHeader title="Users" description="Who can sign in and what each person is allowed to do." actions={<Button onClick={() => setFormOpen(true)}><Plus className="size-4" aria-hidden />New user</Button>} />
       <RegisterToolbar
         search={q}
         onSearch={(v) => set({ q: v })}

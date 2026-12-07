@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import { pageInputSchema, pageListQuerySchema, pageUpdateSchema, uuidSchema } from "@taggify/shared";
+import { pageBatchInputSchema, pageInputSchema, pageListQuerySchema, pageUpdateSchema, uuidSchema } from "@taggify/shared";
 import { actorOf, clientIp, requirePermission } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { handler } from "../../lib/http.js";
-import { createPage, getPage, listPages, searchPageOptions, updatePage } from "./service.js";
+import { createPage, createPages, getPage, listPages, searchPageOptions, updatePage } from "./service.js";
 
 export const pagesRouter = Router();
 const idParams = z.object({ id: uuidSchema });
@@ -20,14 +20,14 @@ pagesRouter.get(
 
 pagesRouter.get(
   "/options",
-  validate("query", z.object({ q: z.string().trim().max(200).optional(), include: uuidSchema.optional() })),
+  validate("query", z.object({ q: z.string().trim().max(200).optional(), include: uuidSchema.optional(), agencyId: uuidSchema.optional() })),
   handler(async (_req, res) => {
     const auth = res.locals.auth!;
     if (!auth.can("page.view") && !auth.can("campaign.view")) {
       res.status(403).json({ error: { code: "forbidden", message: "You do not have permission to do this" } });
       return;
     }
-    res.json(await searchPageOptions(res.locals.query.q, res.locals.query.include));
+    res.json(await searchPageOptions(res.locals.query.q, res.locals.query.include, res.locals.query.agencyId));
   }),
 );
 
@@ -37,6 +37,15 @@ pagesRouter.post(
   validate("body", pageInputSchema),
   handler(async (req, res) => {
     res.status(201).json(await createPage(actorOf(res), res.locals.body, clientIp(req)));
+  }),
+);
+
+pagesRouter.post(
+  "/batch",
+  requirePermission("page.create"),
+  validate("body", pageBatchInputSchema),
+  handler(async (req, res) => {
+    res.status(201).json(await createPages(actorOf(res), res.locals.body, clientIp(req)));
   }),
 );
 

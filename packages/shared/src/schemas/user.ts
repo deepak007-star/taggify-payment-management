@@ -23,6 +23,8 @@ export const updateUserSchema = z.object({
   name: requiredText(120, "Enter the user's name").optional(),
   email: z.string().trim().toLowerCase().email("Enter a valid email address").optional(),
   password: z.string().min(10, "Use at least 10 characters").optional(),
+  /** Super Admin only. Promoting to Super Admin clears the per-area permissions (they hold all). */
+  role: z.enum(["super_admin", "admin"]).optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 

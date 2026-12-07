@@ -28,18 +28,26 @@ export type AuditEntry = {
  * failed write rolls both back (PRD 12).
  */
 export async function writeAudit(db: DbOrTx, actor: Actor, entry: AuditEntry): Promise<void> {
-  await db.insert(auditLogs).values({
-    actorId: actor?.id ?? null,
-    actorName: actor?.name ?? null,
-    entity: entry.entity,
-    recordId: entry.recordId,
-    recordCode: entry.recordCode ?? null,
-    action: entry.action,
-    before: entry.before === undefined ? null : stripSecrets(entry.before),
-    after: entry.after === undefined ? null : stripSecrets(entry.after),
-    reason: entry.reason ?? null,
-    ip: entry.ip ?? null,
-  });
+  await writeAuditMany(db, actor, [entry]);
+}
+
+/** Several audit rows in one insert, for batch changes. */
+export async function writeAuditMany(db: DbOrTx, actor: Actor, entries: AuditEntry[]): Promise<void> {
+  if (entries.length === 0) return;
+  await db.insert(auditLogs).values(
+    entries.map((entry) => ({
+      actorId: actor?.id ?? null,
+      actorName: actor?.name ?? null,
+      entity: entry.entity,
+      recordId: entry.recordId,
+      recordCode: entry.recordCode ?? null,
+      action: entry.action,
+      before: entry.before === undefined ? null : stripSecrets(entry.before),
+      after: entry.after === undefined ? null : stripSecrets(entry.after),
+      reason: entry.reason ?? null,
+      ip: entry.ip ?? null,
+    })),
+  );
 }
 
 const SECRET_KEYS = new Set(["passwordHash", "password", "tokenHash"]);

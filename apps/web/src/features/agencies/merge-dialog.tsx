@@ -19,7 +19,7 @@ export function MergeAgencySheet({ open, onOpenChange, agency }: { open: boolean
   const [error, setError] = useState<string | null>(null);
 
   const merge = useAppMutation(() => api.post<AgencyRow>(`/api/agencies/${agency.id}/merge`, { targetAgencyId: targetId, reason: reason.trim() }), {
-    invalidate: [["agencies"], ["campaigns"], ["payments"], ["summary"], ["dashboard"]],
+    invalidate: [["agencies"], ["campaigns"], ["payments"], ["dashboard"]],
     success: () => `${agency.code} merged into ${targetName}`,
     onSuccess: () => {
       onOpenChange(false);
@@ -36,10 +36,10 @@ export function MergeAgencySheet({ open, onOpenChange, agency }: { open: boolean
       description="Every campaign and payment of this agency moves to the agency you choose, keeping its IDs and allocation history. This agency becomes inactive."
       footer={
         <FormActions>
-          <Button size="lg" className="h-11 w-full bg-destructive text-white hover:bg-destructive/90 sm:w-auto" disabled={!ready || merge.isPending} onClick={() => merge.mutate()}>
+          <Button size="lg" variant="destructive" className="w-full sm:w-auto" disabled={!ready || merge.isPending} onClick={() => merge.mutate()}>
             {merge.isPending ? "Merging…" : `Merge ${agency.code}`}
           </Button>
-          <Button type="button" variant="outline" size="lg" className="h-11 sm:w-auto" onClick={() => close(false)}>Cancel</Button>
+          <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => close(false)}>Cancel</Button>
         </FormActions>
       }
     >
@@ -51,7 +51,7 @@ export function MergeAgencySheet({ open, onOpenChange, agency }: { open: boolean
         <Field label="Reason" htmlFor="merge-reason" required>
           <Textarea id="merge-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
-        {error && <p role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-subtle px-3 py-2.5 text-small text-destructive">{error}</p>}
       </div>
     </FormSheet>
   );

@@ -26,7 +26,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
 
   const campaign = useQuery({ queryKey: ["campaigns", id], queryFn: () => api.get<CampaignDetail>(`/api/campaigns/${id}`) });
   const cancel = useAppMutation((reason: string) => api.post<CampaignDetail>(`/api/campaigns/${id}/cancel`, { reason }), {
-    invalidate: [["campaigns"], ["agencies"], ["pages"], ["summary"]],
+    invalidate: [["campaigns"], ["agencies"], ["pages"], ["dashboard"]],
     success: (row) => `${row.code} cancelled`,
   });
 
@@ -43,13 +43,13 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
         actions={
           <>
             {can("payment.create") && active && Number(c.outstandingAmount) > 0 && (
-              <Button asChild size="lg" className="h-10"><Link href={`/payments?new=1&agencyId=${c.agencyId}`}>Record payment</Link></Button>
+              <Button asChild><Link href={`/payments?new=1&agencyId=${c.agencyId}`}>Record payment</Link></Button>
             )}
             {(can("campaign.edit") || can("campaign.delete")) && active && (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="outline" size="icon-lg" className="size-10" aria-label="More actions"><MoreHorizontal className="size-5" /></Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {can("campaign.edit") && <DropdownMenuItem className="h-10" onSelect={() => setEditOpen(true)}>Edit campaign</DropdownMenuItem>}
+                  {can("campaign.edit") && <DropdownMenuItem onSelect={() => setEditOpen(true)}>Edit campaign</DropdownMenuItem>}
                   {can("campaign.delete") && <DropdownMenuItem className="h-10 text-destructive" onSelect={() => setCancelOpen(true)}>Cancel campaign…</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -58,16 +58,16 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
         }
       />
 
-      <div className="glass rounded-3xl bg-panel p-5">
+      <div className="card p-6">
         <div className="flex flex-wrap items-center gap-1.5">
           <PaymentStatusBadge status={c.paymentStatus} />
           {c.isOverdue && <OverdueBadge />}
           {c.dueDate && <span className="ml-1 text-sm text-muted-foreground">Due {formatDate(c.dueDate)}</span>}
         </div>
         <dl className="mt-3 grid grid-cols-3 gap-2">
-          <div><dt className="text-xs text-muted-foreground">Agreed</dt><dd className="text-base"><Amount value={c.agreedAmount} /></dd></div>
-          <div><dt className="text-xs text-muted-foreground">Received</dt><dd className="text-base"><Amount value={c.allocatedAmount} /></dd></div>
-          <div><dt className="text-xs text-muted-foreground">Outstanding</dt><dd className="text-lg font-semibold"><Amount value={c.outstandingAmount} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Agreed</dt><dd className="text-base"><Amount value={c.agreedAmount} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Received</dt><dd className="text-base"><Amount value={c.allocatedAmount} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Outstanding</dt><dd className="text-h2"><Amount value={c.outstandingAmount} /></dd></div>
         </dl>
       </div>
       {c.status === "cancelled" && <p className="mt-2 text-sm text-destructive">Cancelled: {c.cancelReason}</p>}

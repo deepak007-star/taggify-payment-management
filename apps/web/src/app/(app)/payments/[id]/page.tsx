@@ -39,7 +39,7 @@ function PaymentDetailScreen({ id }: { id: string }) {
 
   const payment = useQuery({ queryKey: ["payments", id], queryFn: () => api.get<PaymentDetail>(`/api/payments/${id}`) });
   const cancel = useAppMutation((reason: string) => api.post<PaymentDetail>(`/api/payments/${id}/cancel`, { reason }), {
-    invalidate: [["payments"], ["agencies"], ["summary"]],
+    invalidate: [["payments"], ["agencies"], ["dashboard"]],
     success: (row) => `${row.code} cancelled`,
   });
 
@@ -57,13 +57,13 @@ function PaymentDetailScreen({ id }: { id: string }) {
         actions={
           <>
             {can("allocation.create") && active && unallocated && (
-              <Button size="lg" className="h-10" onClick={() => setAllocateOpen(true)}>Allocate</Button>
+              <Button onClick={() => setAllocateOpen(true)}>Allocate</Button>
             )}
             {(can("payment.edit") || can("payment.delete")) && active && (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="outline" size="icon-lg" className="size-10" aria-label="More actions"><MoreHorizontal className="size-5" /></Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {can("payment.edit") && <DropdownMenuItem className="h-10" onSelect={() => setEditOpen(true)}>Edit payment</DropdownMenuItem>}
+                  {can("payment.edit") && <DropdownMenuItem onSelect={() => setEditOpen(true)}>Edit payment</DropdownMenuItem>}
                   {can("payment.delete") && <DropdownMenuItem className="h-10 text-destructive" onSelect={() => setCancelOpen(true)}>Cancel payment…</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -72,12 +72,12 @@ function PaymentDetailScreen({ id }: { id: string }) {
         }
       />
 
-      <div className="glass rounded-3xl bg-panel p-5">
+      <div className="card p-6">
         <p className="text-sm"><Link href={`/agencies/${p.agencyId}`} className="font-medium text-primary-text hover:underline">{p.agencyName}</Link> · {formatDate(p.paymentDate)}</p>
         <dl className="mt-3 grid grid-cols-3 gap-2">
-          <div><dt className="text-xs text-muted-foreground">Received</dt><dd className="text-base"><Amount value={p.amountReceived} /></dd></div>
-          <div><dt className="text-xs text-muted-foreground">Allocated</dt><dd className="text-base"><Amount value={p.allocatedAmount} /></dd></div>
-          <div><dt className="text-xs text-muted-foreground">Unallocated</dt><dd className={`text-lg font-semibold ${unallocated ? "text-warning" : ""}`}><Amount value={p.unallocatedAmount} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Received</dt><dd className="text-base"><Amount value={p.amountReceived} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Allocated</dt><dd className="text-base"><Amount value={p.allocatedAmount} /></dd></div>
+          <div><dt className="text-caption font-normal text-muted-foreground">Unallocated</dt><dd className={`text-h2 ${unallocated ? "text-warning" : ""}`}><Amount value={p.unallocatedAmount} /></dd></div>
         </dl>
       </div>
       {p.status === "cancelled" && <p className="mt-2 text-sm text-destructive">Cancelled: {p.cancelReason}</p>}

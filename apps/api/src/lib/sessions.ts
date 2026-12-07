@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import type { Response } from "express";
 import { db } from "../db/client.js";
-import { sessions, users } from "../db/schema.js";
+import { sessions, userPermissions, users } from "../db/schema.js";
 import { env } from "../env.js";
 
 export const SESSION_COOKIE = "taggify_session";
@@ -27,11 +27,18 @@ export async function createSession(
 
 export type SessionUser = typeof users.$inferSelect;
 
-/** Resolves a cookie token to its live session and user, or null. Touches lastSeenAt at most once a minute. */
-export async function resolveSession(token: string): Promise<{ sessionId: string; user: SessionUser } | null> {
+/**
+ * Resolves a cookie token to its live session, user and granted permission keys, or null.
+ * This runs on every request, so it is a single query. Touches lastSeenAt at most once a minute.
+ */
+export async function resolveSession(token: string): Promise<{ sessionId: string; user: SessionUser; permissionKeys: string[] } | null> {
   const tokenHash = hashToken(token);
   const rows = await db
-    .select({ session: sessions, user: users })
+    .select({
+      session: sessions,
+      user: users,
+      permissionKeys: sql<string[]>`COALESCE((SELECT array_agg(${userPermissions.permissionKey}::text) FROM ${userPermissions} WHERE ${userPermissions.userId} = ${users.id}), '{}'::text[])`,
+    })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())))
@@ -41,9 +48,13 @@ export async function resolveSession(token: string): Promise<{ sessionId: string
   if (row.user.deletedAt || row.user.status !== "active") return null;
 
   if (Date.now() - row.session.lastSeenAt.getTime() > 60_000) {
-    await db.update(sessions).set({ lastSeenAt: new Date() }).where(eq(sessions.id, row.session.id));
+    // Not awaited: the request should not wait for this bookkeeping write.
+    db.update(sessions)
+      .set({ lastSeenAt: new Date() })
+      .where(eq(sessions.id, row.session.id))
+      .catch((err) => console.error("Session touch failed", err));
   }
-  return { sessionId: row.session.id, user: row.user };
+  return { sessionId: row.session.id, user: row.user, permissionKeys: row.permissionKeys };
 }
 
 export async function deleteSession(token: string): Promise<void> {

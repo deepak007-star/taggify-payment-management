@@ -50,7 +50,7 @@ function AuditScreen() {
 
   return (
     <>
-      <PageHeader title="Audit Logs" />
+      <PageHeader title="Audit Logs" description="Who changed what, when, and why." />
       <RegisterToolbar
         search={recordId}
         onSearch={(v) => set({ recordId: v.trim().toUpperCase() || undefined })}
@@ -66,7 +66,7 @@ function AuditScreen() {
       />
       {list.isPending ? <ListSkeleton /> : list.isError ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : list.data.items.length === 0 ? <EmptyState message="No audit entries match." /> : (
         <>
-          <ul className="glass rounded-3xl px-4 py-1">
+          <ul className="card divide-y divide-divider overflow-hidden px-5">
             {list.data.items.map((e) => <AuditEntry key={e.id} e={e} />)}
           </ul>
           <Pagination page={page} pageSize={50} total={list.data.total} onPage={(p) => set({ page: p }, { resetPage: false })} />
@@ -81,7 +81,7 @@ function AuditEntry({ e }: { e: AuditRow }) {
   const hasDetail = (e.before && Object.keys(e.before as object).length > 0) || (e.after && Object.keys(e.after as object).length > 0) || e.reason;
   return (
     <li className="border-b border-border">
-      <button type="button" onClick={() => hasDetail && setOpen((v) => !v)} className={cn("flex w-full items-start gap-3 py-3 text-left", hasDetail && "hover:bg-muted/60")} aria-expanded={open}>
+      <button type="button" onClick={() => hasDetail && setOpen((v) => !v)} className={cn("flex w-full items-start gap-3 py-3 text-left", hasDetail && "hover:bg-accent")} aria-expanded={open}>
         <div className="min-w-0 flex-1">
           <p className="truncate">
             <span className="font-medium">{e.actorName ?? "System"}</span>
@@ -104,11 +104,11 @@ function AuditEntry({ e }: { e: AuditRow }) {
 }
 
 function Values({ title, value, other }: { title: string; value: unknown; other: unknown }) {
-  if (!value || typeof value !== "object" || Object.keys(value as object).length === 0) return <div><p className="text-xs text-muted-foreground">{title}</p><p className="text-sm text-muted-foreground">—</p></div>;
+  if (!value || typeof value !== "object" || Object.keys(value as object).length === 0) return <div><p className="text-caption font-normal text-muted-foreground">{title}</p><p className="text-small text-muted-foreground">—</p></div>;
   const o = (other && typeof other === "object" ? other : {}) as Record<string, unknown>;
   return (
     <div>
-      <p className="text-xs text-muted-foreground">{title}</p>
+      <p className="text-caption font-normal text-muted-foreground">{title}</p>
       <dl className="mt-1 rounded-md border border-border text-sm">
         {Object.entries(value as Record<string, unknown>).map(([k, v]) => {
           const changed = JSON.stringify(o[k]) !== JSON.stringify(v);

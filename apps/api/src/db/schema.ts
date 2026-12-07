@@ -115,6 +115,8 @@ export const pages = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     code: text("code").notNull().unique(),
+    /** Owning agency: a page belongs to exactly one agency. Nullable only for pre-ownership rows. */
+    agencyId: uuid("agency_id").references(() => agencies.id),
     name: text("name").notNull(),
     platform: platformEnum("platform"),
     handle: text("handle"),
@@ -123,7 +125,7 @@ export const pages = pgTable(
     createdById: uuid("created_by_id").references(() => users.id),
     ...timestamps,
   },
-  (t) => [index("pages_name_idx").on(t.name)],
+  (t) => [index("pages_name_idx").on(t.name), index("pages_agency_idx").on(t.agencyId)],
 );
 
 export const campaigns = pgTable(

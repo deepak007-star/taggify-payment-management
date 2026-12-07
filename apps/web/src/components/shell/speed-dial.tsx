@@ -25,7 +25,7 @@ export function SpeedDial() {
   if (entries.length === 0) return null;
 
   return (
-    <div className="hidden lg:block">
+    <div className="speed-dial hidden lg:block">
       {open && <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="fixed inset-0 z-40 cursor-default bg-black/10 supports-backdrop-filter:backdrop-blur-xs" />}
       <div className="fixed right-6 bottom-6 z-50 flex flex-col items-end gap-3">
         <ul id="speed-dial-menu" role="menu" aria-label="Create" className={cn("flex flex-col items-end gap-2", !open && "pointer-events-none")}>
@@ -44,7 +44,7 @@ export function SpeedDial() {
                   setOpen(false);
                   router.push(e.href);
                 }}
-                className="group hover-lift glass flex h-12 items-center gap-3 rounded-full py-1 pr-1 pl-5 text-[15px] font-semibold text-foreground hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="group card-flat flex h-12 items-center gap-3 rounded-full py-1 pr-1 pl-5 text-[14px] font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <span className="whitespace-nowrap">{e.label}</span>
                 <span className="flex size-10 items-center justify-center rounded-full bg-cta text-white">
@@ -62,7 +62,7 @@ export function SpeedDial() {
           aria-controls="speed-dial-menu"
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            "flex size-14 items-center justify-center rounded-full shadow-lg transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "flex size-14 items-center justify-center rounded-full shadow-2 transition-all duration-200 ease-out hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             open ? "rotate-[135deg] bg-foreground text-background" : "bg-cta text-white shadow-[0_12px_30px_-8px_var(--brand)] hover:brightness-110",
           )}
         >

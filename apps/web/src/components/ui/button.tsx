@@ -4,33 +4,27 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "group/button pressable inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-[15px] font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-0 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent font-semibold whitespace-nowrap transition-[color,background-color,border-color,transform,box-shadow] duration-150 ease-out outline-none select-none active:scale-[0.98] focus-visible:border-ring focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-cta text-white shadow-[0_8px_24px_-10px_var(--brand)] hover:brightness-110 hover:shadow-[0_10px_30px_-8px_var(--brand)]",
-        outline:
-          "glass-soft text-foreground hover:bg-foreground/5 aria-expanded:bg-foreground/5",
-        secondary:
-          "bg-brand/15 text-primary-text hover:bg-brand/20 aria-expanded:bg-brand/20",
-        ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        destructive:
-          "bg-destructive text-white shadow-[0_8px_24px_-10px_var(--destructive)] hover:bg-destructive/90 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "bg-cta text-white shadow-1 hover:brightness-110",
+        brand: "bg-brand text-white shadow-1 hover:brightness-105",
+        outline: "border-input bg-secondary text-secondary-foreground hover:bg-muted aria-expanded:bg-muted",
+        secondary: "border-input bg-secondary text-secondary-foreground hover:bg-muted aria-expanded:bg-muted",
+        ghost: "text-foreground hover:bg-muted aria-expanded:bg-muted",
+        destructive: "bg-destructive text-white shadow-1 hover:brightness-110",
+        link: "h-auto px-0 text-primary-text underline-offset-4 hover:underline active:scale-100",
       },
       size: {
-        default:
-          "h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-9 gap-1.5 px-3.5 text-sm in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-12 gap-2 px-6 has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5",
-        icon: "size-11",
-        "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-9",
-        "icon-lg": "size-12",
+        default: "h-[38px] px-4 text-[13px] has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        xs: "h-7 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-8 px-3 text-xs",
+        lg: "h-11 px-6 text-[14px] [&_svg:not([class*='size-'])]:size-[18px]",
+        icon: "size-[38px]",
+        "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-sm": "size-8",
+        "icon-lg": "size-11 [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {
