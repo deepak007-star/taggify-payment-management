@@ -84,7 +84,11 @@ export async function demo(force = false) {
   const campaignRows: { id: string; agencyId: string; campaignDate: string; amount: number }[] = [];
   for (let i = 0; i < 60; i++) {
     const agency = pick(agencyRows);
-    const page = pick(pagesByAgency.get(agency.id)!);
+    const own = pagesByAgency.get(agency.id)!;
+    const page = pick(own);
+    // About one campaign in five runs on two of the agency's pages for one agreed amount.
+    const second = own.find((p) => p.id !== page.id);
+    const pageIds = second && rand() < 0.2 ? [page.id, second.id] : [page.id];
     const daysAgo = Math.floor(rand() * 270);
     const campaignDate = addDays(today, -daysAgo);
     const amount = Math.round((15000 + rand() * 285000) / 500) * 500;
@@ -93,7 +97,7 @@ export async function demo(force = false) {
       actor,
       {
         agencyId: agency.id,
-        pageId: page.id,
+        pageIds,
         name: pick(CAMPAIGN_NAMES),
         campaignDate,
         agreedAmount: `${amount}.00`,

@@ -73,7 +73,9 @@ pnpm build
 
 ## Agencies and pages
 
-Every page belongs to exactly one agency (`pages.agency_id`). A campaign can only use a page of its own agency; the API rejects anything else (`page_agency_mismatch`) and the campaign form lists only the chosen agency's pages. A page that already has campaigns cannot move to another agency. Merging an agency moves its pages along with its campaigns and payments.
+Every page belongs to exactly one agency (`pages.agency_id`). A campaign can only use a page of its own agency; the API rejects anything else (`page_agency_mismatch`) and the campaign form lists only the chosen agency's pages. A page that already has campaigns cannot move to another agency.
+
+A campaign can run on several of its agency's pages (`campaign_pages`) for one agreed amount; `campaigns.page_id` holds the first. Filtering by page finds every campaign that uses it, at full value. Page-wise figures (page screen, page chart, Page-wise report) give each page an equal share of a shared campaign, so page totals add up to the campaign totals. Merging an agency moves its pages along with its campaigns and payments.
 
 ## Backup and restore
 

@@ -10,10 +10,21 @@ import {
   uuidSchema,
 } from "./common";
 
+export const MAX_CAMPAIGN_PAGES = 20;
+
+/** The pages a campaign runs on. One agreed amount covers all of them. */
+const pageIdsSchema = z
+  .array(uuidSchema)
+  .max(MAX_CAMPAIGN_PAGES, `Up to ${MAX_CAMPAIGN_PAGES} pages per campaign`);
+
+const uniqueIds = (ids: string[]) => [...new Set(ids)];
+
 export const campaignInputSchema = z
   .object({
     agencyId: uuidSchema,
-    pageId: uuidSchema,
+    /** Older single-page form of pageIds, still accepted. */
+    pageId: uuidSchema.optional(),
+    pageIds: pageIdsSchema.optional(),
     name: optionalText(200),
     campaignDate: isoDateSchema,
     description: optionalText(5000),
@@ -25,13 +36,24 @@ export const campaignInputSchema = z
   .refine((v) => !v.dueDate || v.dueDate >= v.campaignDate, {
     message: "Due date cannot be before the campaign date",
     path: ["dueDate"],
-  });
+  })
+  .refine((v) => (v.pageIds?.length ?? 0) > 0 || !!v.pageId, {
+    message: "Select at least one page",
+    path: ["pageIds"],
+  })
+  .transform(({ pageId, pageIds, ...rest }) => ({
+    ...rest,
+    pageIds: uniqueIds(pageIds?.length ? pageIds : [pageId!]),
+  }));
 export type CampaignInput = z.infer<typeof campaignInputSchema>;
 
 /** Agency cannot change once a campaign has allocations; the service enforces that. */
-export const campaignUpdateSchema = z.object({
+export const campaignUpdateSchema = z
+  .object({
   agencyId: uuidSchema.optional(),
+  /** Older single-page form of pageIds, still accepted. Either one replaces the campaign's pages. */
   pageId: uuidSchema.optional(),
+  pageIds: pageIdsSchema.min(1, "Select at least one page").optional(),
   name: optionalText(200),
   campaignDate: isoDateSchema.optional(),
   description: optionalText(5000),
@@ -39,7 +61,11 @@ export const campaignUpdateSchema = z.object({
   agreedAmount: moneySchema.optional(),
   dueDate: isoDateSchema.nullable().optional().or(z.literal("").transform(() => null)),
   remarks: optionalText(2000),
-});
+  })
+  .transform(({ pageId, pageIds, ...rest }) => ({
+    ...rest,
+    pageIds: pageIds?.length ? uniqueIds(pageIds) : pageId ? [pageId] : undefined,
+  }));
 export type CampaignUpdateInput = z.infer<typeof campaignUpdateSchema>;
 
 export const cancelSchema = z.object({ reason: reasonSchema });

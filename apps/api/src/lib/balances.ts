@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { campaigns, paymentAllocations, payments } from "../db/schema.js";
+import { campaignPages, campaigns, paymentAllocations, payments } from "../db/schema.js";
 
 /**
  * Derived balances (PRD 9, 17). Nothing here is stored; every figure is computed from
@@ -34,6 +34,15 @@ export const campaignIsOverdue: SQL<boolean> = sql<boolean>`(
   AND ${campaigns.dueDate} < ${businessToday}
   AND ${campaignOutstanding} > 0
 )`;
+
+/**
+ * Number of pages the campaign row in scope runs on (at least 1). A campaign has one agreed
+ * amount; page-wise figures give each of its pages an equal share so page totals add up to the
+ * campaign total.
+ */
+export const campaignPageCount: SQL<string> = sql<string>`GREATEST((
+  SELECT COUNT(*) FROM ${campaignPages} WHERE ${campaignPages.campaignId} = ${campaigns.id}
+), 1)`;
 
 /** Sum of active allocations for the payment row in scope. */
 export const paymentAllocated: SQL<string> = sql<string>`COALESCE((

@@ -70,6 +70,11 @@ export default function PageDetailPage({ params }: { params: Promise<{ id: strin
         <div><p className="text-caption font-normal text-muted-foreground">Campaign value</p><p className="text-base"><Amount value={p.totals.totalCampaignValue} /></p></div>
         <div><p className="text-caption font-normal text-muted-foreground">Outstanding</p><p className="text-h2"><Amount value={p.totals.totalOutstanding} /></p></div>
       </div>
+      {p.totals.sharedCampaignCount > 0 && (
+        <p className="-mt-3 text-small text-muted-foreground">
+          {p.totals.sharedCampaignCount === 1 ? "1 campaign runs" : `${p.totals.sharedCampaignCount} campaigns run`} on other pages too. This page counts an equal share of each one&apos;s value and outstanding.
+        </p>
+      )}
 
       <Section title="Details">
         <Facts items={[

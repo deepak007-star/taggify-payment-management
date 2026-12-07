@@ -28,6 +28,7 @@ export function EntityCombobox({
   includeId,
   placeholder,
   agencyId,
+  excludeIds,
 }: {
   id: string;
   kind: "agencies" | "pages";
@@ -40,6 +41,8 @@ export function EntityCombobox({
   placeholder?: string;
   /** Pages only: list (and create) just this agency's pages. A page belongs to one agency. */
   agencyId?: string;
+  /** Options to leave out of the list, e.g. pages already added to a campaign. */
+  excludeIds?: string[];
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -135,7 +138,7 @@ export function EntityCombobox({
               <>
                 <CommandEmpty>{canCreate ? "No match yet." : `No ${noun} found.`}</CommandEmpty>
                 <CommandGroup>
-                  {options.data?.map((o) => (
+                  {options.data?.filter((o) => !excludeIds?.includes(o.id)).map((o) => (
                     <CommandItem
                       key={o.id}
                       value={o.id}

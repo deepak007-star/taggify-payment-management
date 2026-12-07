@@ -13,8 +13,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { applyApiError } from "@/lib/form-errors";
 import { useAppMutation } from "@/lib/queries";
+import { PagesPicker } from "./pages-picker";
 
-const FIELDS = ["agencyId", "pageId", "name", "campaignDate", "description", "postUrl", "agreedAmount", "dueDate", "remarks"] as const;
+const FIELDS = ["agencyId", "pageIds", "name", "campaignDate", "description", "postUrl", "agreedAmount", "dueDate", "remarks"] as const;
 
 export function CampaignFormSheet({
   open,
@@ -33,14 +34,14 @@ export function CampaignFormSheet({
   const [banner, setBanner] = useState<string | null>(null);
   const form = useForm<z.input<typeof campaignInputSchema>, unknown, CampaignInput>({
     resolver: zodResolver(campaignInputSchema),
-    defaultValues: { agencyId: "", pageId: "", name: "", campaignDate: todayInBusinessTimezone(), description: "", postUrl: "", agreedAmount: "", dueDate: "", remarks: "" },
+    defaultValues: { agencyId: "", pageIds: [], name: "", campaignDate: todayInBusinessTimezone(), description: "", postUrl: "", agreedAmount: "", dueDate: "", remarks: "" },
   });
 
   useEffect(() => {
     if (open) {
       form.reset({
         agencyId: campaign?.agencyId ?? defaults?.agencyId ?? "",
-        pageId: campaign?.pageId ?? defaults?.pageId ?? "",
+        pageIds: campaign ? campaign.pages.map((p) => p.id) : defaults?.pageId ? [defaults.pageId] : [],
         name: campaign?.name ?? "",
         campaignDate: campaign?.campaignDate ?? todayInBusinessTimezone(),
         description: campaign?.description ?? "",
@@ -94,8 +95,8 @@ export function CampaignFormSheet({
               kind="agencies"
               value={field.value || undefined}
               onChange={(id) => {
-                // Pages belong to one agency, so a different agency means a different page.
-                if (id !== field.value) form.setValue("pageId", "", { shouldDirty: true });
+                // Pages belong to one agency, so a different agency means different pages.
+                if (id !== field.value) form.setValue("pageIds", [], { shouldDirty: true });
                 field.onChange(id);
               }}
               invalid={!!errors.agencyId}
@@ -105,23 +106,20 @@ export function CampaignFormSheet({
           )} />
         </Field>
         <Field
-          label="Social media page"
+          label="Social media pages"
           htmlFor="campaign-page"
           required
-          error={errors.pageId?.type === "server" ? errors.pageId.message : errors.pageId?.message && "Select a page"}
-          hint={agencyId ? "Only this agency's pages are listed. Type a new name to add one." : undefined}
+          error={errors.pageIds?.type === "server" ? errors.pageIds.message : errors.pageIds && "Select at least one page"}
+          hint={agencyId ? "Add every page this campaign runs on. The agreed amount covers all of them. Type a new name to add a page." : undefined}
         >
-          <Controller control={form.control} name="pageId" render={({ field }) => (
-            <EntityCombobox
+          <Controller control={form.control} name="pageIds" render={({ field }) => (
+            <PagesPicker
               id="campaign-page"
-              kind="pages"
               agencyId={agencyId || undefined}
-              disabled={!agencyId}
-              placeholder={agencyId ? "Select page" : "Select the agency first"}
-              value={field.value || undefined}
-              onChange={(id) => field.onChange(id)}
-              invalid={!!errors.pageId}
-              includeId={campaign?.agencyId === agencyId ? campaign?.pageId : undefined}
+              value={field.value ?? []}
+              onChange={field.onChange}
+              invalid={!!errors.pageIds}
+              known={campaign?.pages}
             />
           )} />
         </Field>

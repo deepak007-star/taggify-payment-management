@@ -33,7 +33,7 @@ const columns: GridColDef<CampaignRow>[] = [
   { field: "code", headerName: "Campaign ID", width: 120, cellClassName: "mono" },
   { field: "agency", headerName: "Agency", flex: 1, minWidth: 160, valueGetter: (_v, row) => row.agencyName },
   { field: "name", headerName: "Campaign", flex: 1, minWidth: 160, sortable: false },
-  { field: "page", headerName: "Page", width: 150, valueGetter: (_v, row) => row.pageName },
+  { field: "page", headerName: "Pages", width: 170, valueGetter: (_v, row) => row.pageName },
   { field: "campaignDate", headerName: "Date", width: 110, cellClassName: "mono", valueFormatter: (v: string) => formatDate(v) },
   { field: "agreedAmount", headerName: "Agreed", width: 130, align: "right", headerAlign: "right", cellClassName: "mono", valueFormatter: (v: string) => formatINR(v) },
   { field: "allocatedAmount", headerName: "Received", width: 130, align: "right", headerAlign: "right", cellClassName: "mono", sortable: false, valueFormatter: (v: string) => formatINR(v) },

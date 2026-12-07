@@ -75,7 +75,16 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
       <Section title="Details">
         <Facts items={[
           { label: "Agency", value: <Link href={`/agencies/${c.agencyId}`} className="text-primary-text hover:underline">{c.agencyName}</Link> },
-          { label: "Page", value: <Link href={`/pages/${c.pageId}`} className="text-primary-text hover:underline">{c.pageName}</Link> },
+          {
+            label: c.pages.length > 1 ? `Pages (${c.pages.length})` : "Page",
+            value: (
+              <span className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+                {c.pages.map((p) => (
+                  <Link key={p.id} href={`/pages/${p.id}`} className="text-primary-text hover:underline">{p.name}</Link>
+                ))}
+              </span>
+            ),
+          },
           { label: "Campaign date", value: formatDate(c.campaignDate), mono: true },
           { label: "Due date", value: c.dueDate ? formatDate(c.dueDate) : "No due date", mono: !!c.dueDate },
           { label: "Post URL", value: c.postUrl ? <a href={c.postUrl} target="_blank" rel="noreferrer" className="text-primary-text underline break-all">{c.postUrl}</a> : null },

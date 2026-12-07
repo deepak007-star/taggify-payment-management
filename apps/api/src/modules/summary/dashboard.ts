@@ -13,8 +13,8 @@ import {
   type SummaryTotals,
 } from "@taggify/shared";
 import { db } from "../../db/client.js";
-import { agencies, campaigns, pages, paymentAllocations, payments } from "../../db/schema.js";
-import { businessToday, money } from "../../lib/balances.js";
+import { agencies, campaignPages, campaigns, pages, paymentAllocations, payments } from "../../db/schema.js";
+import { businessToday, campaignPageCount, money } from "../../lib/balances.js";
 
 /**
  * PRD 10. Campaign figures (value, outstanding, overdue, status counts) are scoped by campaign
@@ -41,13 +41,16 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
     campaignScope.push(sql`${campaigns.agencyId} = ${query.agencyId}`);
     paymentScope.push(sql`${payments.agencyId} = ${query.agencyId}`);
   }
-  if (query.pageId) campaignScope.push(sql`${campaigns.pageId} = ${query.pageId}`);
+  // Page filter: campaigns that run on that page (any of their pages), with their full amounts.
+  const onPage = (campaignIdSql: SQL) =>
+    sql`EXISTS (SELECT 1 FROM ${campaignPages} fp WHERE fp.campaign_id = ${campaignIdSql} AND fp.page_id = ${query.pageId!})`;
+  if (query.pageId) campaignScope.push(onPage(sql`${campaigns.id}`));
   const cWhere = sql.join(campaignScope, sql` AND `);
   const pWhere = sql.join(paymentScope, sql` AND `);
 
   // Page filter on payments: only allocations to campaigns on that page count.
   const allocPageJoin = query.pageId
-    ? sql`JOIN ${campaigns} pc ON pc.id = ${paymentAllocations.campaignId} AND pc.page_id = ${query.pageId}`
+    ? sql`JOIN ${campaigns} pc ON pc.id = ${paymentAllocations.campaignId} AND ${onPage(sql`pc.id`)}`
     : sql``;
 
   // The five reads are independent: start them all, then wait once.
@@ -100,7 +103,7 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
   // Trend: 12 months ending at the range end (or this month). Honours agency/page filters, not the range start.
   const trendEnd = `${(to && to < today ? to : today).slice(0, 7)}-01`;
   const trendAgency = query.agencyId ? sql`AND ${campaigns.agencyId} = ${query.agencyId}` : sql``;
-  const trendPage = query.pageId ? sql`AND ${campaigns.pageId} = ${query.pageId}` : sql``;
+  const trendPage = query.pageId ? sql`AND ${onPage(sql`${campaigns.id}`)}` : sql``;
   const trendPayAgency = query.agencyId ? sql`AND ${payments.agencyId} = ${query.agencyId}` : sql``;
   const trendQuery = db
     .execute<{ month: string; booked: string; received: string }>(sql`
@@ -115,14 +118,17 @@ export async function getDashboard(query: DashboardQuery): Promise<Dashboard> {
       FROM months ORDER BY months.m`)
     .then((r) => r.rows);
 
+  // A campaign on several pages gives each page an equal share, so page bars add up to the total.
   const pageQuery = db
     .execute<{ page_id: string; page_name: string; total_value: string; total_allocated: string }>(sql`
       SELECT ${pages.id} AS page_id, ${pages.name} AS page_name,
-        COALESCE(SUM(${campaigns.agreedAmount}), 0)::numeric(14,2) AS total_value,
+        COALESCE(SUM(${campaigns.agreedAmount} / ${campaignPageCount}), 0)::numeric(14,2) AS total_value,
         COALESCE(SUM((SELECT COALESCE(SUM(${paymentAllocations.amount}), 0) FROM ${paymentAllocations}
-          WHERE ${paymentAllocations.campaignId} = ${campaigns.id} AND ${paymentAllocations.status} = 'active')), 0)::numeric(14,2) AS total_allocated
-      FROM ${campaigns} JOIN ${pages} ON ${pages.id} = ${campaigns.pageId}
-      WHERE ${cWhere}
+          WHERE ${paymentAllocations.campaignId} = ${campaigns.id} AND ${paymentAllocations.status} = 'active') / ${campaignPageCount}), 0)::numeric(14,2) AS total_allocated
+      FROM ${campaigns}
+        JOIN ${campaignPages} ON ${campaignPages.campaignId} = ${campaigns.id}
+        JOIN ${pages} ON ${pages.id} = ${campaignPages.pageId}
+      WHERE ${cWhere} ${query.pageId ? sql`AND ${pages.id} = ${query.pageId}` : sql``}
       GROUP BY ${pages.id}, ${pages.name}
       ORDER BY total_value DESC
       LIMIT 10`)

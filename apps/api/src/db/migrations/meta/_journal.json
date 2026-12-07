@@ -36,6 +36,13 @@
       "when": 1796560138312,
       "tag": "0004_page_agency_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796627587534,
+      "tag": "0005_campaign_pages",
+      "breakpoints": true
     }
   ]
 }

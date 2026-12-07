@@ -10,8 +10,8 @@ import {
   type ReportType,
 } from "@taggify/shared";
 import { db } from "../../db/client.js";
-import { agencies, campaigns, pages, paymentAllocations, payments } from "../../db/schema.js";
-import { businessToday, money } from "../../lib/balances.js";
+import { agencies, campaignPages, campaigns, pages, paymentAllocations, payments } from "../../db/schema.js";
+import { businessToday, campaignPageCount, money } from "../../lib/balances.js";
 
 type Row = Record<string, string | number | null>;
 
@@ -22,11 +22,13 @@ function scopes(q: ReportQuery) {
   if (q.dateFrom) { c.push(sql`${campaigns.campaignDate} >= ${q.dateFrom}::date`); p.push(sql`${payments.paymentDate} >= ${q.dateFrom}::date`); }
   if (q.dateTo) { c.push(sql`${campaigns.campaignDate} <= ${q.dateTo}::date`); p.push(sql`${payments.paymentDate} <= ${q.dateTo}::date`); }
   if (q.agencyId) { c.push(sql`${campaigns.agencyId} = ${q.agencyId}`); p.push(sql`${payments.agencyId} = ${q.agencyId}`); }
-  if (q.pageId) c.push(sql`${campaigns.pageId} = ${q.pageId}`);
+  // Page filter: campaigns that run on that page (any of their pages).
+  if (q.pageId) c.push(sql`EXISTS (SELECT 1 FROM ${campaignPages} fp WHERE fp.campaign_id = ${campaigns.id} AND fp.page_id = ${q.pageId})`);
 
   const campaignCte = sql`
     c AS (
       SELECT ${campaigns.id} AS id, ${campaigns.code} AS code, ${campaigns.name} AS name, ${campaigns.agencyId} AS agency_id, ${campaigns.pageId} AS page_id,
+        ${campaignPageCount} AS page_count,
         ${campaigns.campaignDate} AS campaign_date, ${campaigns.dueDate} AS due_date, ${campaigns.agreedAmount} AS agreed,
         COALESCE((SELECT SUM(${paymentAllocations.amount}) FROM ${paymentAllocations}
           WHERE ${paymentAllocations.campaignId} = ${campaigns.id} AND ${paymentAllocations.status} = 'active'), 0) AS allocated
@@ -106,16 +108,19 @@ export async function buildReport(type: ReportType, q: ReportQuery): Promise<Rep
     }
     case "campaign":
     case "outstanding": {
-      columns = [col("code", "Campaign ID"), col("agency", "Agency"), col("name", "Campaign"), col("page", "Page"), col("campaign_date", "Campaign date", "date"),
+      columns = [col("code", "Campaign ID"), col("agency", "Agency"), col("name", "Campaign"), col("page", "Pages"), col("campaign_date", "Campaign date", "date"),
         col("due_date", "Due date", "date"), col("agreed", "Agreed", "money"), col("allocated", "Allocated", "money"), col("outstanding", "Outstanding", "money"), col("status", "Status", "status")];
       const extra = type === "outstanding" ? sql`AND agreed - allocated > 0` : sql``;
       data = await rows(sql`
         WITH ${s.campaignCte}, cf AS (SELECT * FROM c ${s.campaignStatusWhere})
-        SELECT cf.code, a.name AS agency, cf.name, pg.name AS page, cf.campaign_date, cf.due_date, cf.agreed, cf.allocated,
+        SELECT cf.code, a.name AS agency, cf.name,
+          (SELECT STRING_AGG(cpg.name, ', ' ORDER BY cp.position, cpg.name) FROM ${campaignPages} cp JOIN ${pages} cpg ON cpg.id = cp.page_id
+            WHERE cp.campaign_id = cf.id) AS page,
+          cf.campaign_date, cf.due_date, cf.agreed, cf.allocated,
           (cf.agreed - cf.allocated)::numeric(14,2) AS outstanding,
           CASE WHEN cf.allocated <= 0 THEN 'unpaid' WHEN cf.allocated >= cf.agreed THEN 'paid' ELSE 'partially_paid' END
             || CASE WHEN cf.due_date IS NOT NULL AND cf.due_date < ${businessToday} AND cf.agreed - cf.allocated > 0 THEN '+overdue' ELSE '' END AS status
-        FROM cf JOIN ${agencies} a ON a.id = cf.agency_id JOIN ${pages} pg ON pg.id = cf.page_id
+        FROM cf JOIN ${agencies} a ON a.id = cf.agency_id
         WHERE TRUE ${extra}
         ORDER BY a.name, cf.campaign_date, cf.code`);
       break;
@@ -160,12 +165,17 @@ export async function buildReport(type: ReportType, q: ReportQuery): Promise<Rep
     case "page": {
       columns = [col("code", "Page ID"), col("name", "Page"), col("agency", "Agency"), col("platform", "Platform"), col("campaigns", "Campaigns", "int"),
         col("value", "Campaign value", "money"), col("allocated", "Allocated", "money"), col("outstanding", "Outstanding", "money")];
+      // A campaign on several pages gives each page an equal share, so the totals still match
+      // the campaign totals. With a page filter, only that page's row is shown.
       data = await rows(sql`
         WITH ${s.campaignCte}, cf AS (SELECT * FROM c ${s.campaignStatusWhere})
         SELECT pg.code, pg.name, ag.name AS agency, pg.platform, COUNT(cf.id)::int AS campaigns,
-          COALESCE(SUM(cf.agreed), 0)::numeric(14,2) AS value, COALESCE(SUM(cf.allocated), 0)::numeric(14,2) AS allocated,
-          COALESCE(SUM(cf.agreed - cf.allocated), 0)::numeric(14,2) AS outstanding
-        FROM cf JOIN ${pages} pg ON pg.id = cf.page_id LEFT JOIN ${agencies} ag ON ag.id = pg.agency_id
+          COALESCE(SUM(cf.agreed / cf.page_count), 0)::numeric(14,2) AS value,
+          COALESCE(SUM(cf.allocated / cf.page_count), 0)::numeric(14,2) AS allocated,
+          COALESCE(SUM((cf.agreed - cf.allocated) / cf.page_count), 0)::numeric(14,2) AS outstanding
+        FROM cf JOIN ${campaignPages} cp ON cp.campaign_id = cf.id JOIN ${pages} pg ON pg.id = cp.page_id
+          LEFT JOIN ${agencies} ag ON ag.id = pg.agency_id
+        ${q.pageId ? sql`WHERE pg.id = ${q.pageId}` : sql``}
         GROUP BY pg.id, pg.code, pg.name, ag.name, pg.platform ORDER BY ag.name, pg.name`);
       break;
     }

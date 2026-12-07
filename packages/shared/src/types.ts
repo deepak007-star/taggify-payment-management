@@ -78,16 +78,26 @@ export type PageRow = {
 };
 
 export type PageDetail = PageRow & {
-  totals: { campaignCount: number; totalCampaignValue: Money; totalOutstanding: Money };
+  /**
+   * This page's figures. A campaign on several pages gives each page an equal share of its
+   * amounts; sharedCampaignCount says how many of this page's campaigns are shared that way.
+   */
+  totals: { campaignCount: number; sharedCampaignCount: number; totalCampaignValue: Money; totalOutstanding: Money };
 };
+
+export type CampaignPageRef = { id: string; code: string; name: string };
 
 export type CampaignRow = {
   id: string;
   code: string;
   agencyId: string;
   agencyName: string;
+  /** First page of the campaign. */
   pageId: string;
+  /** Every page's name, comma-separated, for lists and labels. */
   pageName: string;
+  /** Every page the campaign runs on, in the order they were chosen. One agreed amount covers them all. */
+  pages: CampaignPageRef[];
   name: string | null;
   campaignDate: string;
   description: string | null;

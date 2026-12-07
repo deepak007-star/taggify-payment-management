@@ -1,9 +1,9 @@
 import { and, count, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { PageBatchInput, PageBatchItem, PageDetail, PageInput, PageListQuery, PageRow, PageUpdateInput, Paginated } from "@taggify/shared";
 import { db, type DbOrTx } from "../../db/client.js";
-import { agencies, campaigns, pages, paymentAllocations } from "../../db/schema.js";
+import { agencies, campaignPages, campaigns, pages, paymentAllocations } from "../../db/schema.js";
 import { diff, writeAudit, writeAuditMany, type Actor } from "../../lib/audit.js";
-import { money } from "../../lib/balances.js";
+import { campaignPageCount, money } from "../../lib/balances.js";
 import { nextCodes } from "../../lib/codes.js";
 import { badRequest, notFound, unprocessable } from "../../lib/errors.js";
 import { offsetOf, orderBy } from "../../lib/list.js";
@@ -74,22 +74,31 @@ export async function getPage(id: string): Promise<PageDetail> {
     ...row,
     totals: {
       campaignCount: Number(t?.campaign_count ?? 0),
+      sharedCampaignCount: Number(t?.shared_count ?? 0),
       totalCampaignValue: money(value),
       totalOutstanding: money(value - allocated),
     },
   };
 }
 
+/** This page's figures. A campaign on several pages counts an equal share on each. */
 function pageTotals(id: string) {
   return db
-    .execute<{ campaign_count: string; total_value: string; total_allocated: string }>(
+    .execute<{ campaign_count: string; shared_count: string; total_value: string; total_allocated: string }>(
       sql`
+      WITH c AS (
+        SELECT ${campaigns.agreedAmount} AS agreed, ${campaignPageCount} AS page_count,
+               (SELECT COALESCE(SUM(${paymentAllocations.amount}), 0) FROM ${paymentAllocations}
+                WHERE ${paymentAllocations.campaignId} = ${campaigns.id} AND ${paymentAllocations.status} = 'active') AS allocated
+        FROM ${campaigns}
+        WHERE EXISTS (SELECT 1 FROM ${campaignPages} WHERE ${campaignPages.campaignId} = ${campaigns.id} AND ${campaignPages.pageId} = ${id})
+          AND ${campaigns.status} = 'active'
+      )
       SELECT COUNT(*)::int AS campaign_count,
-             COALESCE(SUM(${campaigns.agreedAmount}), 0)::numeric(14,2) AS total_value,
-             COALESCE(SUM((SELECT COALESCE(SUM(${paymentAllocations.amount}), 0) FROM ${paymentAllocations}
-                WHERE ${paymentAllocations.campaignId} = ${campaigns.id} AND ${paymentAllocations.status} = 'active')), 0)::numeric(14,2) AS total_allocated
-      FROM ${campaigns}
-      WHERE ${campaigns.pageId} = ${id} AND ${campaigns.status} = 'active'`,
+             COUNT(*) FILTER (WHERE page_count > 1)::int AS shared_count,
+             COALESCE(SUM(agreed / page_count), 0)::numeric(14,2) AS total_value,
+             COALESCE(SUM(allocated / page_count), 0)::numeric(14,2) AS total_allocated
+      FROM c`,
     )
     .then((r) => r.rows);
 }
@@ -166,7 +175,7 @@ export async function updatePage(actor: Actor, id: string, input: PageUpdateInpu
     const patch: Partial<typeof pages.$inferInsert> = { updatedAt: new Date() };
     if (input.agencyId !== undefined && input.agencyId !== before.agencyId) {
       // Moving a page would put its existing campaigns under the wrong agency.
-      const [used] = await tx.select({ n: count() }).from(campaigns).where(eq(campaigns.pageId, id));
+      const [used] = await tx.select({ n: count() }).from(campaignPages).where(eq(campaignPages.pageId, id));
       if ((used?.n ?? 0) > 0) {
         throw unprocessable("agency_locked", "This page already has campaigns, so its agency cannot change.", "agencyId");
       }

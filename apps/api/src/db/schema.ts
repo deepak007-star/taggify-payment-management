@@ -162,6 +162,24 @@ export const campaigns = pgTable(
   ],
 );
 
+/**
+ * Every page a campaign runs on. A campaign has one agreed amount however many pages it
+ * uses; campaigns.page_id keeps the first page so single-page queries stay simple.
+ */
+export const campaignPages = pgTable(
+  "campaign_pages",
+  {
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    pageId: uuid("page_id")
+      .notNull()
+      .references(() => pages.id),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.campaignId, t.pageId] }), index("campaign_pages_page_idx").on(t.pageId)],
+);
+
 export const payments = pgTable(
   "payments",
   {

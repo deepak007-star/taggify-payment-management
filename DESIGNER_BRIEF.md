@@ -36,7 +36,7 @@ Use these words exactly. Do not introduce "client", "invoice", "balance due" or 
 |---|---|
 | Agency | The customer that books campaigns and pays. ID like `AGY-0001`. |
 | Page | A social media page (Instagram, YouTube, Facebook, Other). Belongs to exactly one agency. |
-| Campaign | One booking on one page for a fixed **agreed amount**. ID like `CMP-0142`. |
+| Campaign | One booking on one or more of the agency's pages for a single fixed **agreed amount**. ID like `CMP-0142`. Page-wise figures split a shared campaign evenly between its pages. |
 | Payment | Money received from an agency. ID like `PAY-0031`. |
 | Allocation | The part of one payment assigned to one campaign. Has its own ID. |
 | Received / Allocated | For a campaign: the total allocated to it. For a payment: how much of it has been allocated. |
@@ -228,7 +228,7 @@ Every chart needs an empty state. Large amounts on chart axes are abbreviated th
 | Field | Required | Notes |
 |---|---|---|
 | Agency | Yes | Searchable picker. Can create a new agency by typing its name. Locked once payments are allocated. |
-| Social media page | Yes | Disabled until an agency is chosen; lists only that agency's pages; can create a new page by typing. |
+| Social media pages | Yes, at least one | One or more of the agency's pages (up to 20), shown as removable chips. Disabled until an agency is chosen; can create a new page by typing. One agreed amount covers all of them. |
 | Campaign date | Yes | Defaults to today. |
 | Agreed amount | Yes | ₹ amount, greater than zero. |
 | Campaign name | No | |
