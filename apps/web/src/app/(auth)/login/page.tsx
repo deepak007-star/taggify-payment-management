@@ -34,7 +34,7 @@ export default function LoginPage() {
   const { errors, isSubmitting } = form.formState;
 
   return (
-    <main className="dark relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-app-bg px-4 py-10 text-foreground">
+    <main className="dark relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4 py-10 text-foreground">
       <Backdrop />
 
       <div className="animate-pop-in relative w-full max-w-[400px] rounded-3xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-xl sm:p-7">
@@ -99,7 +99,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="pressable group flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-[15px] font-semibold text-white shadow-[0_8px_30px_-8px_var(--brand)] transition-all hover:brightness-110 hover:shadow-[0_10px_34px_-8px_var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+            className="login-cta pressable group flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
           >
             {isSubmitting ? "Signing in…" : "Sign in"}
             {!isSubmitting && <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" aria-hidden />}
@@ -115,4 +115,4 @@ export default function LoginPage() {
 }
 
 const fieldClass =
-  "h-12 w-full rounded-2xl border border-white/10 bg-white/[0.06] pl-10 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-brand/60 focus:bg-white/[0.09] focus:outline-none focus:ring-4 focus:ring-brand/20";
+  "login-field h-12 w-full rounded-2xl border border-white/10 bg-white/[0.06] pl-10 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-brand/60 focus:bg-white/[0.09] focus:outline-none focus:ring-4 focus:ring-brand/20";

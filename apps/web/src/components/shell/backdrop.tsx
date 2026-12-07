@@ -42,7 +42,7 @@ export function Backdrop({ fixed = false }: { fixed?: boolean }) {
           }
         />
       ))}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,color-mix(in_oklab,var(--app-bg)_80%,transparent)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,color-mix(in_oklab,var(--background)_80%,transparent)_100%)]" />
     </div>
   );
 }

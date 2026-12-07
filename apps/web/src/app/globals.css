@@ -488,6 +488,35 @@ body:has([data-slot="alert-dialog-content"]) .speed-dial {
   will-change: transform;
 }
 
+/* Sign-in button: no glow, just a gradient that keeps sliding from right to left.
+   The gradient is twice the button's width and repeats, so moving it one full image width loops seamlessly. */
+@keyframes login-cta-slide {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+.login-cta {
+  background-image: linear-gradient(90deg, #05616d, #0b8e9e, #05616d);
+  background-size: 200% 100%;
+  animation: login-cta-slide 3s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-cta { animation: none; }
+}
+
+/* Sign-in fields: stop Chrome's autofill from painting them pale blue-grey on the dark card. */
+.login-field:-webkit-autofill,
+.login-field:-webkit-autofill:hover,
+.login-field:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px #222b2e inset;
+  box-shadow: 0 0 0 1000px #222b2e inset;
+}
+.login-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #222b2e inset, 0 0 0 4px color-mix(in oklab, var(--brand) 20%, transparent);
+  box-shadow: 0 0 0 1000px #222b2e inset, 0 0 0 4px color-mix(in oklab, var(--brand) 20%, transparent);
+}
+
 /* Safe-area padding for the mobile bottom bar. */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
